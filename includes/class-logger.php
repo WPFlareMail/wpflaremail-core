@@ -1,0 +1,74 @@
+<?php
+// If this file is called directly, abort.
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
+class WP_FlareMail_Logger {
+
+    public static function get_table_name() {
+        global $wpdb;
+        return $wpdb->prefix . 'wpflaremail_logs';
+    }
+
+	public static function create_log_table() {
+		global $wpdb;
+
+		$table_name = self::get_table_name();
+		$charset_collate = $wpdb->get_charset_collate();
+
+		$sql = "CREATE TABLE $table_name (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			time_sent datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
+			recipient varchar(255) NOT NULL,
+			subject text NOT NULL,
+			status varchar(50) NOT NULL,
+			cf_message_id varchar(100) DEFAULT '' NOT NULL,
+			error_message text,
+			PRIMARY KEY  (id)
+		) $charset_collate;";
+
+		require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+		dbDelta( $sql );
+	}
+
+    public static function insert_log( $recipient, $subject, $status, $cf_message_id = '', $error_message = '' ) {
+        global $wpdb;
+        $table_name = self::get_table_name();
+
+        $wpdb->insert(
+            $table_name,
+            array(
+                'time_sent'     => current_time( 'mysql' ),
+                'recipient'     => $recipient,
+                'subject'       => $subject,
+                'status'        => $status,
+                'cf_message_id' => $cf_message_id,
+                'error_message' => $error_message,
+            ),
+            array(
+                '%s',
+                '%s',
+                '%s',
+                '%s',
+                '%s',
+                '%s'
+            )
+        );
+
+        // Basic free tier limitation: keep only last 100 logs
+        self::cleanup_logs();
+    }
+
+    private static function cleanup_logs() {
+        global $wpdb;
+        $table_name = self::get_table_name();
+        
+        $count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" );
+        if ( $count > 100 ) {
+            $limit = $count - 100;
+            // Delete oldest entries
+            $wpdb->query( $wpdb->prepare( "DELETE FROM $table_name ORDER BY id ASC LIMIT %d", $limit ) );
+        }
+    }
+}
