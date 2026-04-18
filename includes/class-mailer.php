@@ -12,7 +12,7 @@ class WP_FlareMail_Mailer {
 
 	public function intercept_wp_mail( $null, $atts ) {
 		$options = get_option( 'wpflaremail_settings_options' );
-		$api_token = isset( $options['api_token'] ) ? $options['api_token'] : '';
+		$api_token = wpflaremail_get_api_token();
 		$domain    = isset( $options['domain'] ) ? $options['domain'] : '';
 		$zone_id   = isset( $options['zone_id'] ) ? $options['zone_id'] : '';
 

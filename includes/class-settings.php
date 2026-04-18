@@ -7,21 +7,63 @@ if ( ! defined( 'WPINC' ) ) {
 class WP_FlareMail_Settings {
 
 	public function __construct() {
-		add_action( 'admin_menu', array( $this, 'add_plugin_page' ) );
+		add_action( 'admin_menu', array( $this, 'add_plugin_page' ), 10 );
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'wp_ajax_cf_test_email', array( $this, 'ajax_test_email' ) );
+		add_action( 'wp_ajax_wpflaremail_save_settings', array( $this, 'ajax_save_settings' ) );
+		add_action( 'wp_ajax_wpflaremail_subscribe', array( $this, 'ajax_subscribe' ) );
+	}
+
+	public function ajax_save_settings() {
+		check_ajax_referer( 'wpflaremail-test', 'security' ); // Reusing generic nonce
+		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+		
+		$opts = get_option( 'wpflaremail_settings_options', array() );
+		$opts['domain'] = sanitize_text_field( $_POST['domain'] );
+		$opts['zone_id'] = sanitize_text_field( $_POST['zone_id'] );
+		
+		$posted_token = sanitize_text_field( $_POST['api_token'] );
+		if ( $posted_token !== '***************' && $posted_token !== '' ) {
+			$opts['api_token'] = wpflaremail_encrypt( $posted_token );
+		}
+		
+		update_option( 'wpflaremail_settings_options', $opts );
+		wp_send_json_success();
+	}
+
+	public function ajax_subscribe() {
+		check_ajax_referer( 'wpflaremail-test', 'security' );
+		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+		
+		$email = sanitize_email( $_POST['email'] );
+		update_option( 'wpflaremail_subscribed_email', $email );
+		wp_send_json_success();
 	}
 
 	public function add_plugin_page() {
 		add_menu_page(
 			esc_html__( 'WPFlareMail Settings', 'wpflaremail' ), 
-			esc_html__( 'WPFlareMail', 'wpflaremail' ), 
+			esc_html__( 'WPFlairMail', 'wpflaremail' ), 
 			'manage_options', 
 			'wpflaremail-settings', 
 			array( $this, 'create_admin_page' ),
-			'dashicons-email-alt',
+			'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjMuMjkgMTY2LjE1IiBmaWxsPSJibGFjayI+PHBhdGggZD0iTTgwLjc2LDkyLjRzNTAuMjEtNTkuMzksNTEuMDUtNjAuMjMuOTItMS43OS4zNS0yLjM3LTEuNTktLjc2LTIuNjUuMDgtNjYuMzMsNTIuMDUtNjYuMzMsNTIuMDVsLTU4LjU1LTEyLjk4cy00LjAzLS42NS00LjU4LTQuMjQsMy4zNS01LjIyLDMuMzUtNS4yMkw5My4zMywyNC40OCwxNTYuMTguMjFzMi42OC0uOTEsNS4zMSwxLjA4LDEuNTksNi4wMiwxLjU5LDYuMDJsLTQwLjAzLDE0MC42NHMtLjk1LDQuNjUtNC41LDQuNjUtNS42Mi0zLjMzLTUuNjItMy4zM2wtMzIuMTctNTYuODZaIi8+PHBhdGggZD0iTTQ5LjY1LDE0NC41MmMtMTEuMDcsMTAuMTktMjQuMSwxNi44OC0zOS42MiwyMS42My40My0xNy41Nyw4LjAxLTMzLDE3Ljg0LTQ3LjM1LTYuMzQuOTctMTEuMTIsMi41LTE3LjM5LDQuNTYsNi43OS0yMi4wNSwyNS45My0zNS45OSw0Ny41NS0yOC4xOCw1LjI1LDEuOSwxMC42MSw0LjU3LDEzLjc1LDkuNDgsMTIuNzQsMTkuOTYsMy40Miw0NC40OS0xOC43LDU0LjI5bC45Ny0xNy4xOWMtMS4zLjE5LTIuNzMsMS4yMy00LjM5LDIuNzZaIi8+PC9zdmc+',
 			85
 		);
+
+		$options = get_option( 'wpflaremail_settings_options' );
+		if ( empty( $options['api_token'] ) || empty( $options['domain'] ) ) {
+			// Rename the default top-level duplicate submenu
+			add_submenu_page(
+				'wpflaremail-settings',
+				esc_html__( 'Onboarding', 'wpflaremail' ),
+				esc_html__( 'Onboarding', 'wpflaremail' ),
+				'manage_options',
+				'wpflaremail-settings',
+				array( $this, 'create_admin_page' )
+			);
+			return; // Stop rendering the rest of the submenus
+		}
 
 		add_submenu_page(
 			'wpflaremail-settings',
@@ -43,7 +85,12 @@ class WP_FlareMail_Settings {
 	}
 
 	public function create_admin_page() {
-		require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/settings.php';
+		$options = get_option( 'wpflaremail_settings_options' );
+		if ( empty( $options['api_token'] ) && empty( $options['domain'] ) ) {
+			require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/onboarding.php';
+		} else {
+			require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/settings.php';
+		}
 	}
 
 	public function create_logs_page() {
@@ -96,7 +143,13 @@ class WP_FlareMail_Settings {
 	public function sanitize_options( $input ) {
 		$sanitized = array();
 		if ( isset( $input['api_token'] ) ) {
-			$sanitized['api_token'] = sanitize_text_field( $input['api_token'] );
+			$posted_token = sanitize_text_field( $input['api_token'] );
+			if ( $posted_token !== '***************' && $posted_token !== '' ) {
+				$sanitized['api_token'] = wpflaremail_encrypt( $posted_token );
+			} else {
+				$existing = get_option( 'wpflaremail_settings_options', array() );
+				$sanitized['api_token'] = isset( $existing['api_token'] ) ? $existing['api_token'] : '';
+			}
 		}
 		if ( isset( $input['zone_id'] ) ) {
 			$sanitized['zone_id'] = sanitize_text_field( $input['zone_id'] );
@@ -104,14 +157,22 @@ class WP_FlareMail_Settings {
 		if ( isset( $input['domain'] ) ) {
 			$sanitized['domain'] = sanitize_text_field( $input['domain'] );
 		}
-		return $sanitized;
+		return apply_filters( 'wpflaremail_sanitize_options', $sanitized, $input );
 	}
 
 	public function api_token_callback() {
+		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
+			echo '<input type="password" id="api_token" value="" class="regular-text" style="background-color: #f1f5f9; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" disabled placeholder="Configured securely in wp-config.php" />';
+			echo '<p class="description">Your API Token is currently managed securely via your <code>wp-config.php</code> file.</p>';
+			return;
+		}
+
 		$options = get_option( 'wpflaremail_settings_options' );
+		$display_val = !empty( $options['api_token'] ) ? '***************' : '';
+
 		printf(
 			'<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
-			isset( $options['api_token'] ) ? esc_attr( $options['api_token']) : ''
+			esc_attr( $display_val )
 		);
 	}
 

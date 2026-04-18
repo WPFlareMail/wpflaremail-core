@@ -3,87 +3,323 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 ?>
+<?php
+$current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
+?>
 <div class="wrap wpflaremail-admin">
 	<style>
-		.wpflaremail-admin h1, .wpflaremail-admin h2 { color: #1e1b4b; font-weight: 600; margin-bottom: 20px; }
-		.wpflaremail-admin .form-table th { font-weight: 600; color: #334155; }
-		.wpflaremail-admin input.regular-text { border-color: #cbd5e1; }
-		.wpflaremail-admin input.regular-text:focus { border-color: #4f46e5; box-shadow: 0 0 0 1px #4f46e5; }
-		.wpflaremail-admin .button-primary { 
-			background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%) !important; 
-			border: none !important; 
-			box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2) !important; 
-			text-shadow: none !important; 
-			color: white !important;
+		.wpf-admin-wrap {
+			font-family: system-ui, -apple-system, sans-serif;
+			width: 100%;
+			margin-top: 20px;
+			color: #0f172a;
 		}
-		.wpflaremail-admin .button-primary:hover { 
-			background: linear-gradient(135deg, #4338ca 0%, #5b21b6 100%) !important; 
+		.wpf-header {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 16px;
+			margin-bottom: 24px;
+		}
+		.wpf-brand {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+		.wpf-brand h1 {
+			margin: 0;
+			color: #025483;
+			font-size: 24px;
+			font-weight: 700;
+			letter-spacing: -0.02em;
+			line-height: 1;
+		}
+		.wpf-brand svg {
+			width: 36px;
+			height: 36px;
+			flex-shrink: 0;
+		}
+		.wpf-tabs {
+			display: inline-flex;
+			background: #f1f5f9;
+			padding: 4px;
+			border-radius: 8px;
+			gap: 4px;
+		}
+		.wpf-tab {
+			padding: 8px 16px;
+			color: #475569;
+			font-weight: 500;
+			font-size: 14px;
+			text-decoration: none;
+			border-radius: 6px;
+			transition: all 0.15s ease;
+		}
+		.wpf-tab:hover {
+			color: #1e293b;
+			background: rgba(255,255,255,0.5);
+		}
+		.wpf-tab.active {
+			background: #ffffff;
+			color: #025483;
+			font-weight: 600;
+			box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
+		}
+		.wpf-layout {
+			display: flex;
+			gap: 32px;
+			align-items: flex-start;
+		}
+		.wpf-content {
+			flex: 1;
+			min-width: 0;
+		}
+		.wpf-card {
+			background: #ffffff;
+			border: 1px solid #e2e8f0;
+			border-radius: 12px;
+			box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.02), 0 2px 4px -2px rgb(0 0 0 / 0.02);
+			padding: 32px;
+			margin-bottom: 24px;
+		}
+		.wpf-card h2 {
+			margin-top: 0;
+			font-size: 18px;
+			font-weight: 600;
+			color: #0f172a;
+			margin-bottom: 20px;
+			border-bottom: 1px solid #f1f5f9;
+			padding-bottom: 16px;
+		}
+		.wpf-card p {
+			color: #475569;
+			font-size: 14px;
+			margin-top: 0;
+		}
+		.wpf-sidebar {
+			width: 300px;
+			flex-shrink: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 20px;
+		}
+		.wpf-widget {
+			background: #f8fafc;
+			border: 1px solid #e2e8f0;
+			border-radius: 12px;
+			padding: 24px;
+		}
+		.wpf-widget h3 {
+			margin-top: 0;
+			font-size: 13px;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+			color: #64748b;
+			font-weight: 700;
+			margin-bottom: 16px;
+		}
+		.wpf-link-list {
+			list-style: none;
+			padding: 0;
+			margin: 0;
+		}
+		.wpf-link-list li { margin-bottom: 12px; }
+		.wpf-link-list li:last-child { margin-bottom: 0; }
+		.wpf-link-list a {
+			display: flex;
+			align-items: center;
+			color: #025483;
+			font-weight: 500;
+			text-decoration: none;
+			font-size: 14px;
+			gap: 8px;
+		}
+		.wpf-link-list a:hover {
+			color: #013e63;
+			text-decoration: underline;
+		}
+		.wpf-widget-pro {
+			background: linear-gradient(135deg, #025483 0%, #2271b1 100%);
+			color: white;
+			border: none;
+		}
+		.wpf-widget-pro h3 {
+			color: rgba(255,255,255,0.9);
+		}
+		.wpf-widget-pro p {
+			font-size: 14px;
+			color: rgba(255,255,255,0.9);
+			line-height: 1.5;
+			margin-bottom: 20px;
+		}
+		.wpf-btn-upgrade {
+			display: block;
+			text-align: center;
+			background: #fb9002;
+			color: white;
+			border: none;
+			padding: 10px 16px;
+			border-radius: 6px;
+			font-weight: 600;
+			font-size: 14px;
+			text-decoration: none;
+			transition: transform 0.15s ease;
+		}
+		.wpf-btn-upgrade:hover {
+			transform: translateY(-1px);
+			color: white;
+			text-decoration: none;
+		}
+		.wpf-card table.form-table th {
+			font-weight: 500;
+			color: #334155;
+			padding-top: 10px;
+		}
+		.wpf-card input.regular-text {
+			border: 1px solid #cbd5e1;
+			border-radius: 6px;
+			padding: 6px 12px;
+			box-shadow: none;
+			width: 100%;
+			max-width: 400px;
+		}
+		.wpf-card input.regular-text:focus {
+			border-color: #025483;
+			box-shadow: 0 0 0 3px rgba(2, 84, 131, 0.15);
+			outline: none;
+		}
+		.wpflaremail-admin .button-primary {
+			background: #025483 !important;
+			border: none !important;
+			color: white !important;
+			border-radius: 6px !important;
+			padding: 4px 16px !important;
+			box-shadow: 0 1px 2px rgba(0,0,0,0.1) !important;
+			text-shadow: none !important;
+			font-weight: 500;
+		}
+		.wpflaremail-admin .button-primary:hover {
+			background: #013e63 !important;
 			transform: translateY(-1px);
 		}
-		.wpflaremail-admin hr { border: 0; border-bottom: 1px solid #e2e8f0; margin: 30px 0; }
+		.wpflaremail-admin .button-secondary {
+			background: #f1f5f9 !important;
+			border: 1px solid #cbd5e1 !important;
+			color: #0f172a !important;
+			border-radius: 6px !important;
+			font-weight: 500 !important;
+		}
+		.wpflaremail-admin .button-secondary:hover {
+			background: #e2e8f0 !important;
+			border-color: #94a3b8 !important;
+		}
 	</style>
-	<h1><?php esc_html_e( 'WP FlareMail Settings', 'wpflaremail' ); ?></h1>
-	
-	<form method="post" action="options.php">
-		<?php
-		settings_fields( 'wpflaremail_option_group' );
-		do_settings_sections( 'wpflaremail-settings' );
-		submit_button( __( 'Save API Credentials', 'wpflaremail' ), 'primary' );
-		?>
-	</form>
 
-	<hr/>
-	<hr/>
-	<h2><?php esc_html_e( 'Test Email Configuration', 'wpflaremail' ); ?></h2>
-	<p><?php esc_html_e( 'Use the form below to send a test email. It will use the currently saved credentials.', 'wpflaremail' ); ?></p>
-	<table class="form-table">
-		<tr>
-			<th scope="row"><label for="cf_test_email"><?php esc_html_e( 'Recipient Email', 'wpflaremail' ); ?></label></th>
-			<td>
-				<input type="email" id="cf_test_email" class="regular-text" placeholder="<?php esc_attr_e( 'you@example.com', 'wpflaremail' ); ?>" />
-				<button type="button" class="button button-secondary" id="cf_send_test_btn"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
-				<span id="cf_test_spinner" class="spinner"></span>
-				<p class="description" id="cf_test_response" style="margin-top: 10px; font-weight: bold;"></p>
-			</td>
-		</tr>
-	</table>
+	<div class="wpf-admin-wrap">
+		<div class="wpf-header">
+			<div class="wpf-brand">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 163.29 166.15">
+					<path fill="#025483" d="M80.76,92.4s50.21-59.39,51.05-60.23.92-1.79.35-2.37-1.59-.76-2.65.08-66.33,52.05-66.33,52.05l-58.55-12.98s-4.03-.65-4.58-4.24,3.35-5.22,3.35-5.22L93.33,24.48,156.18.21s2.68-.91,5.31,1.08,1.59,6.02,1.59,6.02l-40.03,140.64s-.95,4.65-4.5,4.65-5.62-3.33-5.62-3.33l-32.17-56.86Z"/>
+					<path fill="#fb9002" d="M49.65,144.52c-11.07,10.19-24.1,16.88-39.62,21.63.43-17.57,8.01-33,17.84-47.35-6.34.97-11.12,2.5-17.39,4.56,6.79-22.05,25.93-35.99,47.55-28.18,5.25,1.9,10.61,4.57,13.75,9.48,12.74,19.96,3.42,44.49-18.7,54.29l.97-17.19c-1.3.19-2.73,1.23-4.39,2.76Z"/>
+				</svg>
+				<h1>WP FlairMail<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?></h1>
+			</div>
 
-	<script type="text/javascript">
-	jQuery(document).ready(function($) {
-		$('#cf_send_test_btn').on('click', function() {
-			var email = $('#cf_test_email').val();
-			if (!email) {
-				alert('<?php echo esc_js( __( 'Please enter an email address.', 'wpflaremail' ) ); ?>');
-				return;
-			}
+			<nav class="wpf-tabs">
+				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
+				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
+				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
+				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
+				<?php endif; ?>
+			</nav>
+		</div>
 
-			var $btn = $(this);
-			var $spinner = $('#cf_test_spinner');
-			var $response = $('#cf_test_response');
+		<div class="wpf-layout">
+			<div class="wpf-content">
+				<div class="wpf-card">
+					<h2><?php esc_html_e( 'API Configuration', 'wpflaremail' ); ?></h2>
+					<form method="post" action="options.php">
+						<?php
+						settings_fields( 'wpflaremail_option_group' );
+						do_settings_sections( 'wpflaremail-settings' );
+						submit_button( __( 'Save API Credentials', 'wpflaremail' ), 'primary' );
+						?>
+					</form>
+				</div>
 
-			$btn.prop('disabled', true);
-			$spinner.addClass('is-active');
-			$response.text('');
+				<div class="wpf-card">
+					<h2><?php esc_html_e( 'Test Email', 'wpflaremail' ); ?></h2>
+					<p><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'wpflaremail' ); ?></p>
+					<table class="form-table">
+						<tr>
+							<th scope="row"><label for="cf_test_email"><?php esc_html_e( 'Recipient Email', 'wpflaremail' ); ?></label></th>
+							<td>
+								<input type="email" id="cf_test_email" class="regular-text" placeholder="<?php esc_attr_e( 'you@example.com', 'wpflaremail' ); ?>" />
+								<button type="button" class="button button-secondary" id="cf_send_test_btn"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
+								<span id="cf_test_spinner" class="spinner"></span>
+								<p class="description" id="cf_test_response" style="margin-top: 10px; font-weight: bold;"></p>
+							</td>
+						</tr>
+					</table>
+				</div>
 
-			$.post(ajaxurl, {
-				action: 'cf_test_email',
-				security: '<?php echo wp_create_nonce("wpflaremail-test"); ?>',
-				email: email
-			}, function(res) {
-				$btn.prop('disabled', false);
-				$spinner.removeClass('is-active');
-				
-				if (res.success) {
-					$response.css('color', 'green').text(res.data);
-				} else {
-					$response.css('color', 'red').text(res.data);
-				}
-			}).fail(function() {
-				$btn.prop('disabled', false);
-				$spinner.removeClass('is-active');
-				$response.css('color', 'red').text('<?php echo esc_js( __( 'An unexpected server error occurred.', 'wpflaremail' ) ); ?>');
-			});
-		});
-	});
-	</script>
+				<script type="text/javascript">
+				jQuery(document).ready(function($) {
+					$('#cf_send_test_btn').on('click', function() {
+						var email = $('#cf_test_email').val();
+						if (!email) {
+							alert('<?php echo esc_js( __( 'Please enter an email address.', 'wpflaremail' ) ); ?>');
+							return;
+						}
+
+						var $btn = $(this);
+						var $spinner = $('#cf_test_spinner');
+						var $response = $('#cf_test_response');
+
+						$btn.prop('disabled', true);
+						$spinner.addClass('is-active');
+						$response.text('');
+
+						$.post(ajaxurl, {
+							action: 'cf_test_email',
+							security: '<?php echo wp_create_nonce("wpflaremail-test"); ?>',
+							email: email
+						}, function(res) {
+							$btn.prop('disabled', false);
+							$spinner.removeClass('is-active');
+							
+							if (res.success) {
+								$response.css('color', '#10b981').text(res.data);
+							} else {
+								$response.css('color', '#ef4444').text(res.data);
+							}
+						}).fail(function() {
+							$btn.prop('disabled', false);
+							$spinner.removeClass('is-active');
+							$response.css('color', '#ef4444').text('<?php echo esc_js( __( 'An unexpected server error occurred.', 'wpflaremail' ) ); ?>');
+						});
+					});
+				});
+				</script>
+			</div>
+			
+			<aside class="wpf-sidebar">
+				<div class="wpf-widget">
+					<h3>Helpful Links</h3>
+					<ul class="wpf-link-list">
+						<li><a href="https://dash.cloudflare.com" target="_blank">Cloudflare Dashboard</a></li>
+						<li><a href="https://developers.cloudflare.com/email-routing/" target="_blank">Email Routing Docs</a></li>
+					</ul>
+				</div>
+				<?php if ( ! class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
+				<div class="wpf-widget wpf-widget-pro">
+					<h3>Upgrade to Pro</h3>
+					<p>Unlock Analytics, WooCommerce Injection, and Advanced Routing Rules.</p>
+					<a href="https://wpflairmail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WPFlairMail Pro</a>
+				</div>
+				<?php endif; ?>
+			</aside>
+		</div>
+	</div>
 </div>

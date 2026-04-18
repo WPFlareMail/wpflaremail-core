@@ -25,8 +25,20 @@ define( 'WPFLAREMAIL_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 function activate_wpflaremail() {
 	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-logger.php';
 	WP_FlareMail_Logger::create_log_table();
+	add_option( 'wpflaremail_do_activation_redirect', true );
 }
 register_activation_hook( __FILE__, 'activate_wpflaremail' );
+
+function wpflaremail_redirect() {
+	if ( get_option( 'wpflaremail_do_activation_redirect', false ) ) {
+		delete_option( 'wpflaremail_do_activation_redirect' );
+		if ( ! isset( $_GET['activate-multi'] ) && is_admin() ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=wpflaremail-settings' ) );
+			exit;
+		}
+	}
+}
+add_action( 'admin_init', 'wpflaremail_redirect' );
 
 /**
  * Initialize the plugin classes.
@@ -34,6 +46,7 @@ register_activation_hook( __FILE__, 'activate_wpflaremail' );
 function run_wpflaremail() {
 	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-logger.php';
 	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-mailer.php';
+	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/wpflaremail-security.php';
 	
 	if ( is_admin() ) {
 		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-settings.php';
