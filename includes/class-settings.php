@@ -41,9 +41,14 @@ class WP_FlareMail_Settings {
 	}
 
 	public function add_plugin_page() {
+		$menu_title = esc_html__( 'WPFlairMail', 'wpflaremail' );
+		if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) {
+			$menu_title .= ' <span style="background:#fb9002;color:#fff;font-size:9px;padding:2px 4px;border-radius:3px;vertical-align:middle;margin-left:4px;font-weight:600;">PRO</span>';
+		}
+
 		add_menu_page(
 			esc_html__( 'WPFlareMail Settings', 'wpflaremail' ), 
-			esc_html__( 'WPFlairMail', 'wpflaremail' ), 
+			$menu_title, 
 			'manage_options', 
 			'wpflaremail-settings', 
 			array( $this, 'create_admin_page' ),
@@ -141,14 +146,12 @@ class WP_FlareMail_Settings {
 	}
 
 	public function sanitize_options( $input ) {
-		$sanitized = array();
+		$sanitized = get_option( 'wpflaremail_settings_options', array() );
+		
 		if ( isset( $input['api_token'] ) ) {
 			$posted_token = sanitize_text_field( $input['api_token'] );
 			if ( $posted_token !== '***************' && $posted_token !== '' ) {
 				$sanitized['api_token'] = wpflaremail_encrypt( $posted_token );
-			} else {
-				$existing = get_option( 'wpflaremail_settings_options', array() );
-				$sanitized['api_token'] = isset( $existing['api_token'] ) ? $existing['api_token'] : '';
 			}
 		}
 		if ( isset( $input['zone_id'] ) ) {

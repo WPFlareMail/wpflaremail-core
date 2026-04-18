@@ -32,6 +32,24 @@ class WP_FlareMail_Mailer {
             $to = explode( ',', $to );
         }
 
+        // Append free branding if Pro is not active
+        if ( ! class_exists( 'WP_FlareMail_Pro_Mailer' ) ) {
+            $branding = '<br><br><hr style="border:0;border-top:1px solid #eaeaea;margin:24px 0 16px;"><table border="0" cellpadding="0" cellspacing="0" width="100%"><tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b7280;text-align:center;">Delivered securely at the edge by <a href="https://wpflaremail.com" style="color:#025483;text-decoration:none;font-weight:600;">WPFlareMail</a></td></tr></table>';
+            
+            // Check if content appears to be HTML
+            $is_html = ( strpos( $message, '<' ) !== false && strpos( $message, '>' ) !== false );
+            
+            if ( $is_html ) {
+                if ( stripos( $message, '</body>' ) !== false ) {
+                    $message = str_ireplace( '</body>', $branding . '</body>', $message );
+                } else {
+                    $message .= $branding;
+                }
+            } else {
+                $message .= "\n\n---\nDelivered securely at the edge by WPFlareMail (https://wpflaremail.com)\n";
+            }
+        }
+
         $endpoint = 'https://api.cloudflare.com/client/v4/zones/' . trim( $zone_id ) . '/email/routing/send';
 
         $payload = array(

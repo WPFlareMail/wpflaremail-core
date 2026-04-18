@@ -248,21 +248,28 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					</form>
 				</div>
 
+
+				<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) ) : ?>
 				<div class="wpf-card">
-					<h2><?php esc_html_e( 'Test Email', 'wpflaremail' ); ?></h2>
-					<p><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'wpflaremail' ); ?></p>
-					<table class="form-table">
-						<tr>
-							<th scope="row"><label for="cf_test_email"><?php esc_html_e( 'Recipient Email', 'wpflaremail' ); ?></label></th>
-							<td>
-								<input type="email" id="cf_test_email" class="regular-text" placeholder="<?php esc_attr_e( 'you@example.com', 'wpflaremail' ); ?>" />
-								<button type="button" class="button button-secondary" id="cf_send_test_btn"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
-								<span id="cf_test_spinner" class="spinner"></span>
-								<p class="description" id="cf_test_response" style="margin-top: 10px; font-weight: bold;"></p>
-							</td>
-						</tr>
-					</table>
+					<h2><?php esc_html_e( 'Pro License', 'wpflaremail' ); ?></h2>
+					<form id="wpf-license-form">
+						<?php do_settings_sections( 'wpflaremail-license-settings' ); ?>
+						<?php
+							$manager = new WP_FlareMail_License_Manager();
+							$is_active = $manager->is_valid();
+						?>
+						<div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
+							<?php if ( $is_active ) : ?>
+								<button type="button" id="wpf_revoke_license" class="button button-secondary" style="color:#d63638; border-color:#d63638;"><?php esc_html_e( 'Revoke License', 'wpflaremail' ); ?></button>
+							<?php else : ?>
+								<button type="button" id="wpf_activate_license" class="button button-primary" style="background:#10b981 !important;"><?php esc_html_e( 'Save & Activate', 'wpflaremail' ); ?></button>
+							<?php endif; ?>
+							<span id="wpf_license_spinner" class="spinner"></span>
+							<span id="wpf_license_response" style="font-size:14px;font-weight:600;"></span>
+						</div>
+					</form>
 				</div>
+				<?php endif; ?>
 
 				<script type="text/javascript">
 				jQuery(document).ready(function($) {
@@ -300,11 +307,87 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 							$response.css('color', '#ef4444').text('<?php echo esc_js( __( 'An unexpected server error occurred.', 'wpflaremail' ) ); ?>');
 						});
 					});
+
+					$('#wpf_activate_license').on('click', function(e) {
+						e.preventDefault();
+						var key = $('#license_key').val();
+						var $btn = $(this);
+						var $spinner = $('#wpf_license_spinner');
+						var $response = $('#wpf_license_response');
+
+						$btn.prop('disabled', true);
+						$spinner.addClass('is-active');
+						$response.text('');
+
+						$.post(ajaxurl, {
+							action: 'wpflaremail_activate_license',
+							security: '<?php echo wp_create_nonce("wpflaremail-test"); ?>',
+							license_key: key
+						}, function(res) {
+							$btn.prop('disabled', false);
+							$spinner.removeClass('is-active');
+							if (res.success) {
+								$response.css('color', '#10b981').text(res.data);
+								setTimeout(function(){ window.location.href = window.location.href; }, 800);
+							} else {
+								$response.css('color', '#ef4444').text(res.data);
+							}
+						}).fail(function() {
+							$btn.prop('disabled', false);
+							$spinner.removeClass('is-active');
+							$response.css('color', '#ef4444').text('An unexpected server error occurred.');
+						});
+					});
+
+					$('#wpf_revoke_license').on('click', function(e) {
+						e.preventDefault();
+						// Removed native confirm() as it was causing browser alert suppression issues
+						var $btn = $(this);
+						var $spinner = $('#wpf_license_spinner');
+						var $response = $('#wpf_license_response');
+
+						$btn.prop('disabled', true);
+						$spinner.addClass('is-active');
+
+						$.post(ajaxurl, {
+							action: 'wpflaremail_revoke_license',
+							security: '<?php echo wp_create_nonce("wpflaremail-test"); ?>'
+						}, function(res) {
+							$spinner.removeClass('is-active');
+							if (res.success) {
+								window.location.href = window.location.href;
+							} else {
+								$btn.prop('disabled', false);
+								$response.css('color', '#ef4444').text(res.data);
+							}
+						}).fail(function() {
+							$btn.prop('disabled', false);
+							$spinner.removeClass('is-active');
+							$response.css('color', '#ef4444').text('An unexpected server error occurred.');
+						});
+					});
+					
+					$('#wpf-license-form').on('submit', function(e) {
+						e.preventDefault();
+					});
 				});
 				</script>
 			</div>
 			
 			<aside class="wpf-sidebar">
+				<div class="wpf-widget">
+					<h3><?php esc_html_e( 'Test Email', 'wpflaremail' ); ?></h3>
+					<p style="font-size: 13px; color: #475569; margin-bottom: 12px;"><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'wpflaremail' ); ?></p>
+					<div style="display:flex; flex-direction:column; gap:8px;">
+						<input type="email" id="cf_test_email" class="regular-text" placeholder="<?php esc_attr_e( 'you@example.com', 'wpflaremail' ); ?>" style="width:100%;" />
+						<button type="button" class="button button-secondary" id="cf_send_test_btn" style="width:100%; justify-content:center;"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
+					</div>
+					<div style="margin-top: 10px; display:flex; align-items:center;">
+						<span id="cf_test_spinner" class="spinner" style="float:none; margin:0 8px 0 0;"></span>
+						<p class="description" id="cf_test_response" style="margin:0; font-weight: bold; font-size: 13px; line-height: 1.2;"></p>
+					</div>
+				</div>
+
 				<div class="wpf-widget">
 					<h3>Helpful Links</h3>
 					<ul class="wpf-link-list">

@@ -87,14 +87,19 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 		$orderby = ( ! empty( $_GET['orderby'] ) && in_array( $_GET['orderby'], $valid_orderbys ) ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : 'id';
 		$order   = ( ! empty( $_GET['order'] ) && strtolower( wp_unslash( $_GET['order'] ) ) === 'asc' ) ? 'ASC' : 'DESC';
 
-		$total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_name");
+		$where_clause = '';
+		if ( isset( $_GET['view'] ) && $_GET['view'] === 'woo' && class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) {
+			$where_clause = " WHERE related_order_id IS NOT NULL";
+		}
+
+		$total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_name" . $where_clause);
 
 		$paged = $this->get_pagenum();
 		$offset = ( $paged - 1 ) * $per_page;
 
 		// Safe interpolation since $orderby and $order are strictly whitelisted and validated
 		$this->items = $wpdb->get_results( $wpdb->prepare(
-			"SELECT * FROM $table_name ORDER BY $orderby $order LIMIT %d OFFSET %d",
+			"SELECT * FROM $table_name" . $where_clause . " ORDER BY $orderby $order LIMIT %d OFFSET %d",
 			$per_page, $offset
 		), ARRAY_A );
 
@@ -347,10 +352,21 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 		<div class="wpf-layout">
 			<div class="wpf-content">
 				<div class="wpf-card">
-					<h2><?php esc_html_e( 'Transactional Email Logs', 'wpflaremail' ); ?></h2>
+					<h2>
+						<?php esc_html_e( 'Transactional Email Logs', 'wpflaremail' ); ?>
+						<?php if ( class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) : ?>
+							<span style="font-size:14px; font-weight:normal; margin-left:16px;">
+								<a href="?page=wpflaremail-logs" style="<?php echo empty($_GET['view']) ? 'font-weight:bold;color:#025483;text-decoration:none;' : 'color:#64748b;text-decoration:none;'; ?>">All</a> | 
+								<a href="?page=wpflaremail-logs&view=woo" style="<?php echo (isset($_GET['view']) && $_GET['view']==='woo') ? 'font-weight:bold;color:#025483;text-decoration:none;' : 'color:#64748b;text-decoration:none;'; ?>">WooCommerce Orders</a>
+							</span>
+						<?php endif; ?>
+					</h2>
 					<p style="margin-bottom: 20px;"><?php esc_html_e( 'View the recent transactional email logs sent through the WPFlairMail API.', 'wpflaremail' ); ?></p>
 					<form method="get">
 						<input type="hidden" name="page" value="<?php echo isset($_REQUEST['page']) ? esc_attr(wp_unslash($_REQUEST['page'])) : ''; ?>" />
+						<?php if ( isset($_REQUEST['view']) ) : ?>
+							<input type="hidden" name="view" value="<?php echo esc_attr(wp_unslash($_REQUEST['view'])); ?>" />
+						<?php endif; ?>
 						<?php $logs_table->display(); ?>
 					</form>
 				</div>

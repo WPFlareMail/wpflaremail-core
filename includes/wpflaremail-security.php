@@ -93,6 +93,29 @@ if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 		$options = get_option( 'wpflaremail_settings_options', array() );
 		$token   = isset( $options['api_token'] ) ? $options['api_token'] : '';
 
+		// Priority 3: Network option (multisite fallback)
+		if ( empty( $token ) && is_multisite() ) {
+			$network_options = get_site_option( 'wpflaremail_network_options', array() );
+			$token = isset( $network_options['api_token'] ) ? $network_options['api_token'] : '';
+			
+			if ( empty( $token ) ) {
+				return '';
+			}
+			
+			// Backward compatibility: If the token is not encrypted, let's encrypt it on the fly and save it.
+			if ( strpos( $token, 'cfcrypt:' ) !== 0 ) {
+				$encrypted_token = wpflaremail_encrypt( $token );
+				
+				// Only save it if encryption succeeded and gave us a different string
+				if ( $encrypted_token && $encrypted_token !== $token ) {
+					$network_options['api_token'] = $encrypted_token;
+					update_site_option( 'wpflaremail_network_options', $network_options );
+				}
+				return $token; // return the plain token this time
+			}
+			return wpflaremail_decrypt( $token );
+		}
+
 		if ( empty( $token ) ) {
 			return '';
 		}
