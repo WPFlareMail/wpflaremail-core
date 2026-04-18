@@ -57,6 +57,13 @@ function run_wpflaremail() {
 	if ( is_admin() ) {
 		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-settings.php';
 		new WP_FlareMail_Settings();
+
+		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-github-updater.php';
+		new WP_FlareMail_Github_Updater(
+			__FILE__,
+			'WPFlareMail',
+			'wpflaremail-core'
+		);
 	}
 
 	global $wpflaremail_mailer;
