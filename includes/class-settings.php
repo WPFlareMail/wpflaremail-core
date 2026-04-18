@@ -13,18 +13,29 @@ class WP_FlareMail_Settings {
 	}
 
 	public function add_plugin_page() {
-		add_options_page(
-			esc_html__( 'Cloudflare Email Settings', 'wpflaremail' ), 
-			esc_html__( 'Cloudflare Email', 'wpflaremail' ), 
+		add_menu_page(
+			esc_html__( 'WPFlareMail Settings', 'wpflaremail' ), 
+			esc_html__( 'WPFlareMail', 'wpflaremail' ), 
 			'manage_options', 
 			'wpflaremail-settings', 
+			array( $this, 'create_admin_page' ),
+			'dashicons-email-alt',
+			85
+		);
+
+		add_submenu_page(
+			'wpflaremail-settings',
+			esc_html__( 'Settings', 'wpflaremail' ),
+			esc_html__( 'Settings', 'wpflaremail' ),
+			'manage_options',
+			'wpflaremail-settings',
 			array( $this, 'create_admin_page' )
 		);
 
 		add_submenu_page(
-			'options-general.php',
-			esc_html__( 'Cloudflare Email Logs', 'wpflaremail' ),
-			esc_html__( 'CF Email Logs', 'wpflaremail' ),
+			'wpflaremail-settings',
+			esc_html__( 'Email Logs', 'wpflaremail' ),
+			esc_html__( 'Email Logs', 'wpflaremail' ),
 			'manage_options',
 			'wpflaremail-logs',
 			array( $this, 'create_logs_page' )
@@ -79,7 +90,7 @@ class WP_FlareMail_Settings {
 	}
 
 	public function section_info() {
-		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your Cloudflare settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
+		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your WPFlairMail settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
 	}
 
 	public function sanitize_options( $input ) {
@@ -136,7 +147,7 @@ class WP_FlareMail_Settings {
 		$result = wp_mail( 
 			$email, 
 			__( 'Test Email from WP FlareMail', 'wpflaremail' ), 
-			__( 'This is a test email sent via Cloudflare Email REST API.', 'wpflaremail' ) 
+			__( 'This is a test email sent via WPFlairMail REST API.', 'wpflaremail' ) 
 		);
 
 		if ( $result ) {

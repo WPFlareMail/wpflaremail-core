@@ -18,15 +18,16 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 	}
 
 	public function get_columns() {
-		return array(
+		$columns = array(
 			'id'            => __( 'ID', 'wpflaremail' ),
 			'time_sent'     => __( 'Time Sent', 'wpflaremail' ),
 			'recipient'     => __( 'Recipient', 'wpflaremail' ),
 			'subject'       => __( 'Subject', 'wpflaremail' ),
 			'status'        => __( 'Status', 'wpflaremail' ),
 			'error_message' => __( 'Error Message', 'wpflaremail' ),
-			'cf_message_id' => __( 'Cloudflare Message ID', 'wpflaremail' )
+			'cf_message_id' => __( 'WPFlairMail Message ID', 'wpflaremail' )
 		);
+		return apply_filters( 'wpflaremail_logs_table_columns', $columns );
 	}
 
 	public function get_sortable_columns() {
@@ -50,7 +51,7 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 				$color = $item['status'] === 'sent' ? 'green' : 'red';
 				return sprintf('<span style="color:%s; font-weight:bold;">%s</span>', $color, esc_html( strtoupper($item['status']) ) );
 			default:
-				return print_r( $item, true );
+				return apply_filters( 'wpflaremail_logs_table_column_render', '', $column_name, $item );
 		}
 	}
 
@@ -97,7 +98,7 @@ $logs_table->prepare_items();
 		.wpflaremail-admin .wp-list-table th { font-weight: 600; color: #334155; }
 	</style>
 	<h1><?php esc_html_e( 'WP FlareMail Logs', 'wpflaremail' ); ?></h1>
-	<p style="color: #475569; margin-bottom: 20px;"><?php esc_html_e( 'View the recent transactional email logs sent through the Cloudflare API.', 'wpflaremail' ); ?></p>
+	<p style="color: #475569; margin-bottom: 20px;"><?php esc_html_e( 'View the recent transactional email logs sent through the WPFlairMail API.', 'wpflaremail' ); ?></p>
 	<form method="get">
 		<input type="hidden" name="page" value="<?php echo isset($_REQUEST['page']) ? esc_attr(wp_unslash($_REQUEST['page'])) : ''; ?>" />
 		<?php $logs_table->display(); ?>

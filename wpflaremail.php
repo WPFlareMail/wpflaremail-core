@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: WP Cloudflare Email
- * Plugin URI: https://wpflairmail.com
- * Description: Intercepts wp_mail() and routes transactional emails through the Cloudflare Email REST API.
+ * Plugin Name: WPFlairMail
+ * Plugin URI: https://github.com/
+ * Description: Intercepts wp_mail() and routes transactional emails through REST APIs.
  * Version: 1.0.0
  * Author: FlareMail
  * Author URI: https://wpflairmail.com
