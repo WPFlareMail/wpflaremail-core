@@ -25,7 +25,7 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 			'subject'       => __( 'Subject', 'wpflaremail' ),
 			'status'        => __( 'Status', 'wpflaremail' ),
 			'error_message' => __( 'Error Message', 'wpflaremail' ),
-			'cf_message_id' => __( 'WPFlairMail Message ID', 'wpflaremail' )
+			'cf_message_id' => __( 'WP Flare Mail Message ID', 'wpflaremail' )
 		);
 		return apply_filters( 'wpflaremail_logs_table_columns', $columns );
 	}
@@ -361,7 +361,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 							</span>
 						<?php endif; ?>
 					</h2>
-					<p style="margin-bottom: 20px;"><?php esc_html_e( 'View the recent transactional email logs sent through the WPFlairMail API.', 'wpflaremail' ); ?></p>
+					<p style="margin-bottom: 20px;"><?php esc_html_e( 'View the recent transactional email logs sent through the WP Flare Mail API.', 'wpflaremail' ); ?></p>
 					<form method="get">
 						<input type="hidden" name="page" value="<?php echo isset($_REQUEST['page']) ? esc_attr(wp_unslash($_REQUEST['page'])) : ''; ?>" />
 						<?php if ( isset($_REQUEST['view']) ) : ?>
@@ -384,7 +384,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 				<div class="wpf-widget wpf-widget-pro">
 					<h3>Upgrade to Pro</h3>
 					<p>Unlock Analytics, WooCommerce Injection, and Advanced Routing Rules.</p>
-					<a href="https://wpflairmail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WPFlairMail Pro</a>
+					<a href="https://wpflaremail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WP Flare Mail Pro</a>
 				</div>
 				<?php endif; ?>
 			</aside>

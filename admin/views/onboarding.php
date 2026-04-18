@@ -53,7 +53,7 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 					<path fill="#025483" d="M80.76,92.4s50.21-59.39,51.05-60.23.92-1.79.35-2.37-1.59-.76-2.65.08-66.33,52.05-66.33,52.05l-58.55-12.98s-4.03-.65-4.58-4.24,3.35-5.22,3.35-5.22L93.33,24.48,156.18.21s2.68-.91,5.31,1.08,1.59,6.02,1.59,6.02l-40.03,140.64s-.95,4.65-4.5,4.65-5.62-3.33-5.62-3.33l-32.17-56.86Z"/>
 					<path fill="#fb9002" d="M49.65,144.52c-11.07,10.19-24.1,16.88-39.62,21.63.43-17.57,8.01-33,17.84-47.35-6.34.97-11.12,2.5-17.39,4.56,6.79-22.05,25.93-35.99,47.55-28.18,5.25,1.9,10.61,4.57,13.75,9.48,12.74,19.96,3.42,44.49-18.7,54.29l.97-17.19c-1.3.19-2.73,1.23-4.39,2.76Z"/>
 				</svg>
-				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em;">Welcome to WPFlairMail.</h1>
+				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em;">Welcome to WP Flare Mail.</h1>
 			</div>
 			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Routing linked securely so you can bypass unreliable servers.</p>
 			
@@ -77,7 +77,7 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 		<!-- STEP 2: SUBSCRIBE -->
 		<div id="step-2" class="wpflaremail-step">
 			<h1 style="margin:0 0 10px 0; font-size: 24px;">Credentials Locked In! 🔒</h1>
-			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Before you send your first test email, would you like to receive important security updates and product announcements from the WPFlairMail team?</p>
+			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Before you send your first test email, would you like to receive important security updates and product announcements from the WP Flare Mail team?</p>
 			
 			<label class="wt-label">Your Email</label>
 			<input type="email" id="ob_email" class="wt-input" value="<?php echo esc_attr( $admin_email ); ?>" />
@@ -113,8 +113,8 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 		<div class="widget">
 			<h3>Resources</h3>
 			<ul>
-				<li><a href="https://wpflairmail.com/docs" target="_blank">WPFlairMail Documentation</a></li>
-				<li><a href="https://wpflairmail.com/support" target="_blank">Get Support</a></li>
+				<li><a href="https://wpflaremail.com/docs" target="_blank">WP Flare Mail Documentation</a></li>
+				<li><a href="https://wpflaremail.com/support" target="_blank">Get Support</a></li>
 			</ul>
 		</div>
 	</div>

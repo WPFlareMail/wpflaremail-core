@@ -1,12 +1,24 @@
 <?php
+
+/**
+ * Settings page handling for WP Flare Mail.
+ *
+ * @package WP_FlareMail
+ */
+
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+/**
+ * Class WP_FlareMail_Settings
+ */
 class WP_FlareMail_Settings {
 
-	public function __construct() {
+	/**
+	 * Constructor.
+	 */
 		add_action( 'admin_menu', array( $this, 'add_plugin_page' ), 10 );
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'wp_ajax_cf_test_email', array( $this, 'ajax_test_email' ) );
@@ -23,7 +35,7 @@ class WP_FlareMail_Settings {
 		$opts['zone_id'] = sanitize_text_field( $_POST['zone_id'] );
 		
 		$posted_token = sanitize_text_field( $_POST['api_token'] );
-		if ( $posted_token !== '***************' && $posted_token !== '' ) {
+		if ( '***************' !== $posted_token && '' !== $posted_token ) {
 			$opts['api_token'] = wpflaremail_encrypt( $posted_token );
 		}
 		
@@ -41,7 +53,7 @@ class WP_FlareMail_Settings {
 	}
 
 	public function add_plugin_page() {
-		$menu_title = esc_html__( 'WPFlairMail', 'wpflaremail' );
+		$menu_title = esc_html__( 'WP Flare Mail', 'wpflaremail' );
 		if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) {
 			$menu_title .= ' <span style="background:#fb9002;color:#fff;font-size:9px;padding:2px 4px;border-radius:3px;vertical-align:middle;margin-left:4px;font-weight:600;">PRO</span>';
 		}
@@ -142,7 +154,7 @@ class WP_FlareMail_Settings {
 	}
 
 	public function section_info() {
-		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your WPFlairMail settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
+		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your WP Flare Mail settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
 	}
 
 	public function sanitize_options( $input ) {
@@ -150,7 +162,7 @@ class WP_FlareMail_Settings {
 		
 		if ( isset( $input['api_token'] ) ) {
 			$posted_token = sanitize_text_field( $input['api_token'] );
-			if ( $posted_token !== '***************' && $posted_token !== '' ) {
+			if ( '***************' !== $posted_token && '' !== $posted_token ) {
 				$sanitized['api_token'] = wpflaremail_encrypt( $posted_token );
 			}
 		}
@@ -171,7 +183,7 @@ class WP_FlareMail_Settings {
 		}
 
 		$options = get_option( 'wpflaremail_settings_options' );
-		$display_val = !empty( $options['api_token'] ) ? '***************' : '';
+		$display_val = ! empty( $options['api_token'] ) ? '***************' : '';
 
 		printf(
 			'<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
@@ -210,8 +222,8 @@ class WP_FlareMail_Settings {
 		// Use wp_mail to trigger our hook
 		$result = wp_mail( 
 			$email, 
-			__( 'Test Email from WP FlareMail', 'wpflaremail' ), 
-			__( 'This is a test email sent via WPFlairMail REST API.', 'wpflaremail' ) 
+			__( 'Test Email from WP Flare Mail', 'wpflaremail' ), 
+			__( 'This is a test email sent via WP Flare Mail REST API.', 'wpflaremail' ) 
 		);
 
 		if ( $result ) {

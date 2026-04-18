@@ -1,5 +1,5 @@
-=== WP Cloudflare Email ===
-Contributors: wpflairmail
+=== WP Flare Mail ===
+Contributors: wpflaremail
 Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 5.6
 Tested up to: 6.4
@@ -12,12 +12,16 @@ Replace the native, unreliable wp_mail() function with the lightning-fast Cloudf
 
 == Description ==
 
-Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **WP Cloudflare Email** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API.
+Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **WP Flare Mail** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API.
 
 ### Why use Cloudflare for Email?
 If your domain is already using Cloudflare for DNS, you already have access to their highly-reputable, enterprise-grade email sending infrastructure for a fraction of the cost of SendGrid or Mailgun. 
 
 This plugin makes it possible to connect WordPress directly to Cloudflare's `/email/routing/send` endpoint.
+
+### Third-Party Services
+This plugin relies on the **Cloudflare Email Routing API** to function. When an email is sent via WordPress, the plugin processes the email and transmits the recipient address, sender address, subject line, and the body content payload securely over HTTPS directly to Cloudflare's servers (`api.cloudflare.com/client/v4/zones/{zone_id}/email/routing/send`).
+No data is sent to our servers. By using this plugin, you agree to [Cloudflare's Terms of Service](https://www.cloudflare.com/website-terms/) and [Cloudflare's Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 
 ### Features
 * **Zero Overhead:** No heavy, bloated libraries. The plugin hooks directly into `pre_wp_mail` for instantaneous delivery.
@@ -44,7 +48,7 @@ Cloudflare's native API is currently built for **transactional emails** (passwor
 Your Zone ID is located on the right-hand sidebar of your Cloudflare Dashboard when you select your domain.
 
 = Does this bypass other SMTP plugins? =
-Yes. WP Cloudflare Email intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
+Yes. WP Flare Mail intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
 
 == Screenshots ==
 

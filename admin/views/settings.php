@@ -399,7 +399,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 				<div class="wpf-widget wpf-widget-pro">
 					<h3>Upgrade to Pro</h3>
 					<p>Unlock Analytics, WooCommerce Injection, and Advanced Routing Rules.</p>
-					<a href="https://wpflairmail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WPFlairMail Pro</a>
+					<a href="https://wpflaremail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WP Flare Mail Pro</a>
 				</div>
 				<?php endif; ?>
 			</aside>

@@ -1,4 +1,10 @@
 <?php
+/**
+ * Security and token handling for WP Flare Mail.
+ *
+ * @package WP_FlareMail
+ */
+
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
 	die;
@@ -7,6 +13,8 @@ if ( ! defined( 'WPINC' ) ) {
 if ( ! function_exists( 'wpflaremail_get_encryption_key' ) ) {
 	/**
 	 * Retrieves the encryption key derived from wp-config.php salts.
+	 *
+	 * @return string Hashed encryption key.
 	 */
 	function wpflaremail_get_encryption_key() {
 		$key = '';
@@ -15,7 +23,7 @@ if ( ! function_exists( 'wpflaremail_get_encryption_key' ) ) {
 		} else {
 			$key = 'wpflaremail_fallback_salt_never_use_in_prod';
 		}
-		// Hash the key to ensure it's a 32-byte string for aes-256-cbc
+		// Hash the key to ensure it's a 32-byte string for aes-256-cbc.
 		return hash( 'sha256', $key, true );
 	}
 }
@@ -23,41 +31,47 @@ if ( ! function_exists( 'wpflaremail_get_encryption_key' ) ) {
 if ( ! function_exists( 'wpflaremail_encrypt' ) ) {
 	/**
 	 * Encrypts a plaintext string using AES-256-CBC.
+	 *
+	 * @param string $plaintext The plaintext token to encrypt.
+	 * @return string The encrypted token.
 	 */
 	function wpflaremail_encrypt( $plaintext ) {
 		if ( empty( $plaintext ) ) {
 			return '';
 		}
-		
+
 		$method = 'aes-256-cbc';
 		$key    = wpflaremail_get_encryption_key();
 		$ivlen  = openssl_cipher_iv_length( $method );
 		$iv     = openssl_random_pseudo_bytes( $ivlen );
-		
+
 		$ciphertext = openssl_encrypt( $plaintext, $method, $key, OPENSSL_RAW_DATA, $iv );
-		
-		if ( $ciphertext === false ) {
-			return $plaintext; // fallback if openssl fails
+
+		if ( false === $ciphertext ) {
+			return $plaintext; // Fallback if openssl fails.
 		}
-		
-		return 'cfcrypt:' . base64_encode( $iv . $ciphertext );
+
+		return 'cfcrypt:' . base64_encode( $iv . $ciphertext ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 	}
 }
 
 if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
 	/**
 	 * Decrypts a ciphertext string created by wpflaremail_encrypt.
+	 *
+	 * @param string $encrypted The encrypted payload.
+	 * @return string The decrypted token.
 	 */
 	function wpflaremail_decrypt( $encrypted ) {
 		if ( empty( $encrypted ) ) {
 			return '';
 		}
 
-		if ( strpos( $encrypted, 'cfcrypt:' ) !== 0 ) {
+		if ( 0 !== strpos( $encrypted, 'cfcrypt:' ) ) {
 			return $encrypted; // Not encrypted with our method, return raw.
 		}
 
-		$payload = base64_decode( substr( $encrypted, 8 ) );
+		$payload = base64_decode( substr( $encrypted, 8 ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		if ( ! $payload ) {
 			return '';
 		}
@@ -65,16 +79,16 @@ if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
 		$method = 'aes-256-cbc';
 		$key    = wpflaremail_get_encryption_key();
 		$ivlen  = openssl_cipher_iv_length( $method );
-		
+
 		$iv         = substr( $payload, 0, $ivlen );
 		$ciphertext = substr( $payload, $ivlen );
-		
+
 		if ( strlen( $iv ) < $ivlen ) {
-			return ''; // Invalid payload
+			return ''; // Invalid payload.
 		}
 
 		$plaintext = openssl_decrypt( $ciphertext, $method, $key, OPENSSL_RAW_DATA, $iv );
-		return $plaintext !== false ? $plaintext : '';
+		return ( false !== $plaintext ) ? $plaintext : '';
 	}
 }
 
@@ -82,36 +96,38 @@ if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 	/**
 	 * Retrieves the Cloudflare API token, prioritizing the wp-config constant.
 	 * Decrypts the database token if necessary, and automatically upgrades legacy plaintext tokens.
+	 *
+	 * @return string Cleartext API Token.
 	 */
 	function wpflaremail_get_api_token() {
-		// Priority 1: wp-config.php constant
+		// Priority 1: wp-config.php constant.
 		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
 			return WPFLAREMAIL_API_TOKEN;
 		}
 
-		// Priority 2: Database option
+		// Priority 2: Database option.
 		$options = get_option( 'wpflaremail_settings_options', array() );
 		$token   = isset( $options['api_token'] ) ? $options['api_token'] : '';
 
-		// Priority 3: Network option (multisite fallback)
+		// Priority 3: Network option (multisite fallback).
 		if ( empty( $token ) && is_multisite() ) {
 			$network_options = get_site_option( 'wpflaremail_network_options', array() );
-			$token = isset( $network_options['api_token'] ) ? $network_options['api_token'] : '';
-			
+			$token           = isset( $network_options['api_token'] ) ? $network_options['api_token'] : '';
+
 			if ( empty( $token ) ) {
 				return '';
 			}
-			
+
 			// Backward compatibility: If the token is not encrypted, let's encrypt it on the fly and save it.
-			if ( strpos( $token, 'cfcrypt:' ) !== 0 ) {
+			if ( 0 !== strpos( $token, 'cfcrypt:' ) ) {
 				$encrypted_token = wpflaremail_encrypt( $token );
-				
-				// Only save it if encryption succeeded and gave us a different string
-				if ( $encrypted_token && $encrypted_token !== $token ) {
+
+				// Only save it if encryption succeeded and gave us a different string.
+				if ( $encrypted_token && $token !== $encrypted_token ) {
 					$network_options['api_token'] = $encrypted_token;
 					update_site_option( 'wpflaremail_network_options', $network_options );
 				}
-				return $token; // return the plain token this time
+				return $token; // return the plain token this time.
 			}
 			return wpflaremail_decrypt( $token );
 		}
@@ -121,18 +137,18 @@ if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 		}
 
 		// Backward compatibility: If the token is not encrypted, let's encrypt it on the fly and save it.
-		if ( strpos( $token, 'cfcrypt:' ) !== 0 ) {
+		if ( 0 !== strpos( $token, 'cfcrypt:' ) ) {
 			$encrypted_token = wpflaremail_encrypt( $token );
-			
-			// Only save it if encryption succeeded and gave us a different string
-			if ( $encrypted_token && $encrypted_token !== $token ) {
+
+			// Only save it if encryption succeeded and gave us a different string.
+			if ( $encrypted_token && $token !== $encrypted_token ) {
 				$options['api_token'] = $encrypted_token;
 				update_option( 'wpflaremail_settings_options', $options );
 			}
-			return $token; // return the plain token this time
+			return $token; // return the plain token this time.
 		}
 
-		// Return decrypted token
+		// Return decrypted token.
 		return wpflaremail_decrypt( $token );
 	}
 }

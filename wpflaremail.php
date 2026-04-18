@@ -1,12 +1,15 @@
 <?php
 /**
- * Plugin Name: WPFlairMail
- * Plugin URI: https://github.com/
+ * Plugin Name: WP Flare Mail
+ * Plugin URI: https://wpflaremail.com
  * Description: Intercepts wp_mail() and routes transactional emails through REST APIs.
  * Version: 1.0.0
- * Author: FlareMail
- * Author URI: https://wpflairmail.com
+ * Author: WP Flare Mail
+ * Author URI: https://wpflaremail.com
  * License: GPL-2.0+
+ * Text Domain: wpflaremail
+ *
+ * @package WP_FlareMail
  */
 
 // If this file is called directly, abort.
@@ -23,12 +26,15 @@ define( 'WPFLAREMAIL_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
  * The code that runs during plugin activation.
  */
 function activate_wpflaremail() {
-	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-logger.php';
+	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-logger.php';
 	WP_FlareMail_Logger::create_log_table();
 	add_option( 'wpflaremail_do_activation_redirect', true );
 }
 register_activation_hook( __FILE__, 'activate_wpflaremail' );
 
+/**
+ * Redirects the user to the settings page after activation.
+ */
 function wpflaremail_redirect() {
 	if ( get_option( 'wpflaremail_do_activation_redirect', false ) ) {
 		delete_option( 'wpflaremail_do_activation_redirect' );
@@ -44,12 +50,12 @@ add_action( 'admin_init', 'wpflaremail_redirect' );
  * Initialize the plugin classes.
  */
 function run_wpflaremail() {
-	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-logger.php';
-	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-mailer.php';
+	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-logger.php';
+	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-mailer.php';
 	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/wpflaremail-security.php';
-	
+
 	if ( is_admin() ) {
-		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-settings.php';
+		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-settings.php';
 		new WP_FlareMail_Settings();
 	}
 
