@@ -173,7 +173,9 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 		.wpf-card table.form-table th {
 			font-weight: 500;
 			color: #334155;
-			padding-top: 10px;
+			padding-top: 0;
+			padding-bottom: 0;
+			vertical-align: middle;
 		}
 		.wpf-card input.regular-text {
 			border: 1px solid #cbd5e1;
@@ -318,6 +320,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 						$btn.prop('disabled', true);
 						$spinner.addClass('is-active');
 						$response.text('');
+						$('#license-status-badge').hide();
 
 						$.post(ajaxurl, {
 							action: 'wpflaremail_activate_license',
