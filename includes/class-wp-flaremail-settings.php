@@ -19,6 +19,7 @@ class WP_FlareMail_Settings {
 	/**
 	 * Constructor.
 	 */
+	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'add_plugin_page' ), 10 );
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'wp_ajax_cf_test_email', array( $this, 'ajax_test_email' ) );
