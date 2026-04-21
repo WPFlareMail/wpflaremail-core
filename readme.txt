@@ -1,5 +1,5 @@
 === WPFlareMail ===
-Contributors: wpflaremail
+Contributors: TM3909
 Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 5.6
 Tested up to: 6.4
