@@ -278,19 +278,28 @@ class WP_FlareMail_Settings {
 
 	public function api_token_callback() {
 		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
-			echo '<input type="password" id="api_token" value="" class="regular-text" style="background-color: #f1f5f9; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" disabled placeholder="Configured securely in wp-config.php" />';
+			echo '<input type="password" id="api_token_display" value="" class="regular-text" style="background-color: #f1f5f9; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" disabled placeholder="Configured securely in wp-config.php" />';
 			echo '<p class="description">Your API Token is currently managed securely via your <code>wp-config.php</code> file.</p>';
 			return;
 		}
 
 		$options = get_option( 'wpflaremail_settings_options' );
-		$display_val = ! empty( $options['api_token'] ) ? '***************' : '';
+		$has_token = ! empty( $options['api_token'] );
 
-		printf(
-			'<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
-			esc_attr( $display_val )
-		);
-        echo '<p class="description">Need an API Token? <a href="https://wpflaremail.com/docs/api-token" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
+		if ( $has_token ) {
+			echo '<div id="wpf_api_token_locked_wrap" style="display:flex; gap:10px; align-items:center;">';
+			echo '<input type="text" id="api_token_display" value="ENCRYPTED" class="regular-text" style="background-color:#f8fafc; border-radius:6px; border:1px solid #cbd5e1; color:#64748b; font-weight:600; cursor:not-allowed;" disabled />';
+			echo '<button type="button" id="wpf_unlock_token_btn" class="button button-secondary" style="display:inline-flex; align-items:center; gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Update Token</button>';
+			echo '</div>';
+			echo '<div id="wpf_api_token_unlocked_wrap" style="display:none; align-items:center; gap:10px;">';
+			echo '<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" placeholder="Paste new API Token..." />';
+			echo '<button type="button" id="wpf_cancel_token_btn" class="button button-link" style="color:#d63638; text-decoration:none;">Cancel</button>';
+			echo '</div>';
+		} else {
+			echo '<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />';
+		}
+
+		echo '<p class="description">Need an API Token? <a href="https://wpflaremail.com/docs/api-token" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
 	}
 
 	public function account_id_callback() {

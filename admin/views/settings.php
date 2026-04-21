@@ -279,6 +279,17 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 </script>
 <script type="text/javascript">
 				jQuery(document).ready(function($) {
+					$('#wpf_unlock_token_btn').on('click', function() {
+						$('#wpf_api_token_locked_wrap').hide();
+						$('#wpf_api_token_unlocked_wrap').css('display', 'flex');
+					});
+
+					$('#wpf_cancel_token_btn').on('click', function() {
+						$('#wpf_api_token_unlocked_wrap').hide();
+						$('#wpf_api_token_locked_wrap').css('display', 'flex');
+						$('#api_token').val('');
+					});
+
 					$('#cf_send_test_btn').on('click', function() {
 						var email = $('#cf_test_email').val();
 						var is_html = $('#cf_test_format').is(':checked') ? 1 : 0;
