@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name: WP Flare Mail
+ * Plugin Name: WPFlareMail
  * Plugin URI: https://wpflaremail.com
  * Description: Intercepts wp_mail() and routes transactional emails through REST APIs.
  * Version: 1.0.0
- * Author: WP Flare Mail
+ * Author: WPFlareMail
  * Author URI: https://wpflaremail.com
  * License: GPL-2.0+
  * Text Domain: wpflaremail

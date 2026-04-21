@@ -1,6 +1,6 @@
 <?php
 /**
- * Mailer intercept logic for WP Flare Mail.
+ * Mailer intercept logic for WPFlareMail.
  *
  * @package WP_FlareMail
  */
@@ -156,11 +156,10 @@ class WP_FlareMail_Mailer {
 		);
 
 		foreach ( $to as $recipient ) {
-			// Extract email if formatted as "Name <email@domain.com>"
 			if ( preg_match( '/<(.+)>/', $recipient, $matches ) ) {
-				$payload['to'][] = array( 'email' => trim( $matches[1] ) );
+				$payload['to'][] = trim( $matches[1] );
 			} else {
-				$payload['to'][] = array( 'email' => trim( $recipient ) );
+				$payload['to'][] = trim( $recipient );
 			}
 		}
 
@@ -168,9 +167,9 @@ class WP_FlareMail_Mailer {
 			$payload['cc'] = array();
 			foreach ( $cc as $recipient ) {
 				if ( preg_match( '/<(.+)>/', $recipient, $matches ) ) {
-					$payload['cc'][] = array( 'email' => trim( $matches[1] ) );
+					$payload['cc'][] = trim( $matches[1] );
 				} else {
-					$payload['cc'][] = array( 'email' => trim( $recipient ) );
+					$payload['cc'][] = trim( $recipient );
 				}
 			}
 		}
@@ -179,9 +178,9 @@ class WP_FlareMail_Mailer {
 			$payload['bcc'] = array();
 			foreach ( $bcc as $recipient ) {
 				if ( preg_match( '/<(.+)>/', $recipient, $matches ) ) {
-					$payload['bcc'][] = array( 'email' => trim( $matches[1] ) );
+					$payload['bcc'][] = trim( $matches[1] );
 				} else {
-					$payload['bcc'][] = array( 'email' => trim( $recipient ) );
+					$payload['bcc'][] = trim( $recipient );
 				}
 			}
 		}
@@ -211,6 +210,8 @@ class WP_FlareMail_Mailer {
 			'sslverify'   => true,
 			'data_format' => 'body',
 		);
+		
+		file_put_contents(__DIR__ . '/cf_api_payload.txt', wp_json_encode( $payload ));
 
 		$response = wp_remote_post( $endpoint, $args );
 
@@ -223,15 +224,32 @@ class WP_FlareMail_Mailer {
 
 		$status_code   = wp_remote_retrieve_response_code( $response );
 		$response_body = wp_remote_retrieve_body( $response );
+		
+		file_put_contents(__DIR__ . '/cf_api_dump.txt', $response_body);
 
 		$data = json_decode( $response_body, true );
 
 		if ( $status_code >= 200 && $status_code < 300 && isset( $data['success'] ) && true === $data['success'] ) {
-			$cf_id = isset( $data['result']['id'] ) ? $data['result']['id'] : '';
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'sent', $cf_id, '' );
+			// Cloudflare Email Sending API doesn't return a message ID in the standard JSON, so we leave it blank.
+			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'sent', '', '' );
 			return true; // Stop WP Mail and return true to caller.
 		} else {
-			$error_message = isset( $data['errors'][0]['message'] ) ? $data['errors'][0]['message'] : 'Unknown API Error';
+			// Account for all documented API errors (extract array of messages if multiple exist).
+			$error_message = 'Unknown API Error';
+			if ( isset( $data['errors'] ) && is_array( $data['errors'] ) ) {
+				$msg_parts = array();
+				foreach ( $data['errors'] as $err ) {
+					if ( isset( $err['message'] ) ) {
+						$msg_parts[] = $err['message'] . ( isset( $err['code'] ) ? ' (' . $err['code'] . ')' : '' );
+					}
+				}
+				if ( ! empty( $msg_parts ) ) {
+					$error_message = implode( ' | ', $msg_parts );
+				}
+			} elseif ( isset( $data['message'] ) ) {
+				$error_message = $data['message'];
+			}
+			
 			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $error_message );
 			return false; // Stop WP Mail and return false to caller.
 		}

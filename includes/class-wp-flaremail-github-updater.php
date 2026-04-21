@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom GitHub auto-updater for WP Flare Mail.
+ * Custom GitHub auto-updater for WPFlareMail.
  *
  * @package WP_FlareMail
  */
@@ -157,13 +157,13 @@ class WP_FlareMail_Github_Updater {
 		$obj                = new stdClass();
 		$obj->slug          = $this->basename;
 		$obj->plugin        = $this->plugin;
-		$obj->name          = 'WP Flare Mail';
+		$obj->name          = 'WPFlareMail';
 		$obj->version       = ltrim( $github_data->tag_name, 'v' );
-		$obj->author        = '<a href="https://wpflaremail.com">WP Flare Mail</a>';
+		$obj->author        = '<a href="https://wpflaremail.com">WPFlareMail</a>';
 		$obj->homepage      = $github_data->html_url;
 		$obj->download_link = $github_data->zipball_url;
 		$obj->sections      = array(
-			'description' => 'Automatically connects to the WP Flare Mail GitHub repository for updates.',
+			'description' => 'Automatically connects to the WPFlareMail GitHub repository for updates.',
 			'changelog'   => nl2br( esc_html( $github_data->body ) ),
 		);
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Log handling for WP Flare Mail.
+ * Log handling for WPFlareMail.
  *
  * @package WP_FlareMail
  */

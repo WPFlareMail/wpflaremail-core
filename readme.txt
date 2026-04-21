@@ -1,4 +1,4 @@
-=== WP Flare Mail ===
+=== WPFlareMail ===
 Contributors: wpflaremail
 Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 5.6
@@ -12,7 +12,7 @@ Replace the native, unreliable wp_mail() function with the lightning-fast Cloudf
 
 == Description ==
 
-Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **WP Flare Mail** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API.
+Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **WPFlareMail** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API.
 
 ### Why use Cloudflare for Email?
 If your domain is already using Cloudflare for DNS, you already have access to their highly-reputable, enterprise-grade email sending infrastructure for a fraction of the cost of SendGrid or Mailgun. 
@@ -48,7 +48,7 @@ Cloudflare's native API is currently built for **transactional emails** (passwor
 Your Zone ID is located on the right-hand sidebar of your Cloudflare Dashboard when you select your domain.
 
 = Does this bypass other SMTP plugins? =
-Yes. WP Flare Mail intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
+Yes. WPFlareMail intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
 
 == Screenshots ==
 

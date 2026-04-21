@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Settings page handling for WP Flare Mail.
+ * Settings page handling for WPFlareMail.
  *
  * @package WP_FlareMail
  */
@@ -22,39 +22,104 @@ class WP_FlareMail_Settings {
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'add_plugin_page' ), 10 );
 		add_action( 'admin_init', array( $this, 'page_init' ) );
-		add_action( 'wp_ajax_cf_test_email', array( $this, 'ajax_test_email' ) );
-		add_action( 'wp_ajax_wpflaremail_save_settings', array( $this, 'ajax_save_settings' ) );
-		add_action( 'wp_ajax_wpflaremail_subscribe', array( $this, 'ajax_subscribe' ) );
+		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
+		add_action( 'admin_post_wpflaremail_export_logs', array( $this, 'export_logs_csv' ) );
 	}
 
-	public function ajax_save_settings() {
-		check_ajax_referer( 'wpflaremail-test', 'security' ); // Reusing generic nonce
-		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
-		
+	public function register_rest_routes() {
+		$namespace = 'wpflaremail/v1';
+
+		register_rest_route( $namespace, '/test-email', array(
+			'methods'             => 'POST',
+			'callback'            => array( $this, 'rest_test_email' ),
+			'permission_callback' => function() { return current_user_can( 'manage_options' ); }
+		) );
+
+		register_rest_route( $namespace, '/save-settings', array(
+			'methods'             => 'POST',
+			'callback'            => array( $this, 'rest_save_settings' ),
+			'permission_callback' => function() { return current_user_can( 'manage_options' ); }
+		) );
+
+		register_rest_route( $namespace, '/subscribe', array(
+			'methods'             => 'POST',
+			'callback'            => array( $this, 'rest_subscribe' ),
+			'permission_callback' => function() { return current_user_can( 'manage_options' ); }
+		) );
+
+		register_rest_route( $namespace, '/search-logs', array(
+			'methods'             => 'POST',
+			'callback'            => array( $this, 'rest_search_logs' ),
+			'permission_callback' => function() { return current_user_can( 'manage_options' ); }
+		) );
+	}
+
+	public function rest_save_settings( WP_REST_Request $request ) {
 		$opts = get_option( 'wpflaremail_settings_options', array() );
-		$opts['domain'] = sanitize_text_field( $_POST['domain'] );
-		$opts['account_id'] = sanitize_text_field( $_POST['account_id'] );
+		$opts['domain'] = sanitize_text_field( $request->get_param('domain') );
+		$opts['account_id'] = sanitize_text_field( $request->get_param('account_id') );
 		
-		$posted_token = sanitize_text_field( $_POST['api_token'] );
+		$posted_token = sanitize_text_field( $request->get_param('api_token') );
 		if ( '***************' !== $posted_token && '' !== $posted_token ) {
 			$opts['api_token'] = wpflaremail_encrypt( $posted_token );
 		}
 		
 		update_option( 'wpflaremail_settings_options', $opts );
-		wp_send_json_success();
+		return rest_ensure_response( array( 'success' => true ) );
 	}
 
-	public function ajax_subscribe() {
-		check_ajax_referer( 'wpflaremail-test', 'security' );
-		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
-		
-		$email = sanitize_email( $_POST['email'] );
+	public function rest_subscribe( WP_REST_Request $request ) {
+		$email = sanitize_email( $request->get_param('email') );
 		update_option( 'wpflaremail_subscribed_email', $email );
-		wp_send_json_success();
+		return rest_ensure_response( array( 'success' => true ) );
+	}
+
+	public function export_logs_csv() {
+		check_admin_referer( 'wpflaremail_export_logs' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Permission denied.' );
+		}
+
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'wpflaremail_logs';
+		$logs = $wpdb->get_results( "SELECT * FROM $table_name ORDER BY id DESC", ARRAY_A );
+
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename=wpflaremail_logs_' . gmdate( 'Y-m-d' ) . '.csv' );
+
+		$output = fopen( 'php://output', 'w' );
+		// Write headers
+		fputcsv( $output, array( 'ID', 'Time Sent', 'Recipient', 'Subject', 'Status', 'Message ID', 'Error Message' ) );
+
+		if ( ! empty( $logs ) ) {
+			foreach ( $logs as $log ) {
+				fputcsv( $output, array(
+					$log['id'],
+					$log['time_sent'],
+					$log['recipient'],
+					$log['subject'],
+					$log['status'],
+					$log['cf_message_id'],
+					$log['error_message'],
+				) );
+			}
+		}
+		fclose( $output );
+		exit;
+	}
+
+	public function rest_search_logs( WP_REST_Request $request ) {
+		$_REQUEST['s'] = $request->get_param('s');
+		if ( $request->get_param('view') ) {
+			$_REQUEST['view'] = $request->get_param('view');
+		}
+		$_REQUEST['action'] = 'wpflaremail_search_logs';
+		require_once plugin_dir_path( __FILE__ ) . '../admin/views/logs.php';
+		exit;
 	}
 
 	public function add_plugin_page() {
-		$menu_title = esc_html__( 'WP Flare Mail', 'wpflaremail' );
+		$menu_title = esc_html__( 'WPFlareMail', 'wpflaremail' );
 		if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) {
 			$menu_title .= ' <span style="background:#fb9002;color:#fff;font-size:9px;padding:2px 4px;border-radius:3px;vertical-align:middle;margin-left:4px;font-weight:600;">PRO</span>';
 		}
@@ -101,14 +166,6 @@ class WP_FlareMail_Settings {
 			array( $this, 'create_logs_page' )
 		);
 
-		add_submenu_page(
-			'wpflaremail-settings',
-			esc_html__( 'Documentation', 'wpflaremail' ),
-			esc_html__( 'Documentation', 'wpflaremail' ),
-			'manage_options',
-			'wpflaremail-documentation',
-			array( $this, 'create_documentation_page' )
-		);
 	}
 
 	public function create_admin_page() {
@@ -122,10 +179,6 @@ class WP_FlareMail_Settings {
 
 	public function create_logs_page() {
 		require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/logs.php';
-	}
-
-	public function create_documentation_page() {
-		require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/documentation.php';
 	}
 
 	public function page_init() {
@@ -184,7 +237,7 @@ class WP_FlareMail_Settings {
 	}
 
 	public function section_info() {
-		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your WP Flare Mail settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
+		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your WPFlareMail settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
 	}
 
 	public function sanitize_options( $input ) {
@@ -225,7 +278,7 @@ class WP_FlareMail_Settings {
 			'<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			esc_attr( $display_val )
 		);
-        echo '<p class="description">Need an API Token? <a href="?page=wpflaremail-documentation#doc-api_token" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
+        echo '<p class="description">Need an API Token? <a href="https://wpflaremail.com/docs/api-token" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
 	}
 
 	public function account_id_callback() {
@@ -234,7 +287,7 @@ class WP_FlareMail_Settings {
 			'<input type="text" id="account_id" name="wpflaremail_settings_options[account_id]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			isset( $options['account_id'] ) ? esc_attr( $options['account_id']) : ''
 		);
-        echo '<p class="description">Where is my Account ID? <a href="?page=wpflaremail-documentation#doc-account_id" style="color:#025483;text-decoration:none;font-weight:600;">Find it here</a>.</p>';
+        echo '<p class="description">Where is my Account ID? <a href="https://wpflaremail.com/docs/account-id" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Find it here</a>.</p>';
 	}
 
 	public function domain_callback() {
@@ -243,7 +296,7 @@ class WP_FlareMail_Settings {
 			'<input type="text" id="domain" name="wpflaremail_settings_options[domain]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			isset( $options['domain'] ) ? esc_attr( $options['domain']) : ''
 		);
-        echo '<p class="description">Need to configure Cloudflare Email Routing first? <a href="?page=wpflaremail-documentation#doc-domain" style="color:#025483;text-decoration:none;font-weight:600;">Read the guide</a>.</p>';
+        echo '<p class="description">Need to configure Cloudflare Email Routing first? <a href="https://wpflaremail.com/docs/email-routing" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Read the guide</a>.</p>';
 	}
 
 	public function from_email_callback() {
@@ -264,29 +317,32 @@ class WP_FlareMail_Settings {
 		echo '<p class="description">Optional. The sender name to display across all outbound emails.</p>';
 	}
 
-	public function ajax_test_email() {
-		check_ajax_referer( 'wpflaremail-test', 'security' );
-
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( __( 'Permission denied.', 'wpflaremail' ) );
+	public function rest_test_email( WP_REST_Request $request ) {
+		$email = $request->get_param('email') ? sanitize_email( wp_unslash( $request->get_param('email') ) ) : '';
+		$is_html = $request->get_param('is_html') ? absint( $request->get_param('is_html') ) : 0;
+		
+		if ( ! is_email( $email ) ) {
+			return new WP_REST_Response( array( 'success' => false, 'data' => __( 'Invalid email address.', 'wpflaremail' ) ), 200 );
 		}
 
-		$email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
-		if ( ! is_email( $email ) ) {
-			wp_send_json_error( __( 'Invalid email address.', 'wpflaremail' ) );
+		if ( $is_html ) {
+			add_filter( 'wp_mail_content_type', function() { return 'text/html'; } );
+			$message = '<h1>It Works!</h1><p>This is a <strong>HTML test email</strong> sent securely via WPFlareMail & Cloudflare Email Services.</p>';
+		} else {
+			$message = __( 'This is a plaintext test email sent securely via WPFlareMail & Cloudflare Email Services.', 'wpflaremail' );
 		}
 
 		// Use wp_mail to trigger our hook
 		$result = wp_mail( 
 			$email, 
-			__( 'Test Email from WP Flare Mail', 'wpflaremail' ), 
-			__( 'This is a test email sent via WP Flare Mail REST API.', 'wpflaremail' ) 
+			__( 'Test Email from WPFlareMail', 'wpflaremail' ), 
+			$message 
 		);
 
 		if ( $result ) {
-			wp_send_json_success( __( 'Test email sent successfully! Check your logs to verify.', 'wpflaremail' ) );
+			return new WP_REST_Response( array( 'success' => true, 'data' => __( 'Test email sent successfully! Check your logs to verify.', 'wpflaremail' ) ), 200 );
 		} else {
-			wp_send_json_error( __( 'Failed to send test email. Check your logs for details.', 'wpflaremail' ) );
+			return new WP_REST_Response( array( 'success' => false, 'data' => __( 'Failed to send test email. Check your logs for details.', 'wpflaremail' ) ), 200 );
 		}
 	}
 }

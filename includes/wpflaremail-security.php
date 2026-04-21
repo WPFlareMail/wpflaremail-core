@@ -1,6 +1,6 @@
 <?php
 /**
- * Security and token handling for WP Flare Mail.
+ * Security and token handling for WPFlareMail.
  *
  * @package WP_FlareMail
  */

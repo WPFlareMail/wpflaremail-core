@@ -3,6 +3,13 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+if ( isset( $_POST['action'] ) && $_POST['action'] === 'wpflaremail_clear_logs' && check_admin_referer( 'wpflaremail_clear_logs' ) && current_user_can( 'manage_options' ) ) {
+	global $wpdb;
+	$wpdb->query( "TRUNCATE TABLE " . $wpdb->prefix . "wpflaremail_logs" );
+	wp_redirect( admin_url( 'admin.php?page=wpflaremail-logs' ) );
+	exit;
+}
+
 if ( ! class_exists( 'WP_List_Table' ) ) {
 	require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
 }
@@ -24,8 +31,7 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 			'recipient'     => __( 'Recipient', 'wpflaremail' ),
 			'subject'       => __( 'Subject', 'wpflaremail' ),
 			'status'        => __( 'Status', 'wpflaremail' ),
-			'error_message' => __( 'Error Message', 'wpflaremail' ),
-			'cf_message_id' => __( 'WP Flare Mail Message ID', 'wpflaremail' )
+			'error_message' => __( 'Error Message', 'wpflaremail' )
 		);
 		return apply_filters( 'wpflaremail_logs_table_columns', $columns );
 	}
@@ -44,7 +50,6 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 			case 'time_sent':
 			case 'recipient':
 			case 'error_message':
-			case 'cf_message_id':
 				return esc_html( $item[ $column_name ] );
 			case 'status':
 				$color = $item['status'] === 'sent' ? 'green' : 'red';
@@ -58,18 +63,12 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 		$actions = array();
 		if ( !empty($item['status']) && $item['status'] === 'failed' ) {
 			$actions['view_error'] = sprintf(
-				'<a href="#" class="wpf-view-details" data-status="failed" data-error="%s" data-cfid="%s" style="color: #d63638;">View Error</a>',
-				esc_attr( $item['error_message'] ?? '' ),
-				esc_attr( $item['cf_message_id'] ?? '' )
-			);
-		} else {
-			$actions['view_details'] = sprintf(
-				'<a href="#" class="wpf-view-details" data-status="sent" data-cfid="%s">View Details</a>',
-				esc_attr( $item['cf_message_id'] ?? '' )
+				'<a href="#" class="wpf-view-details" data-status="failed" data-error="%s" style="color: #d63638;">View Error</a>',
+				esc_attr( $item['error_message'] ?? '' )
 			);
 		}
 		
-		return esc_html( $item['subject'] ) . $this->row_actions( $actions );
+		return esc_html( $item['subject'] ) . ( !empty($actions) ? $this->row_actions( $actions ) : '' );
 	}
 
 	public function prepare_items() {
@@ -87,19 +86,29 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 		$orderby = ( ! empty( $_GET['orderby'] ) && in_array( $_GET['orderby'], $valid_orderbys ) ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : 'id';
 		$order   = ( ! empty( $_GET['order'] ) && strtolower( wp_unslash( $_GET['order'] ) ) === 'asc' ) ? 'ASC' : 'DESC';
 
-		$where_clause = '';
-		if ( isset( $_GET['view'] ) && $_GET['view'] === 'woo' && class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) {
-			$where_clause = " WHERE related_order_id IS NOT NULL";
+		$where_clauses = array();
+		if ( isset( $_REQUEST['view'] ) && $_REQUEST['view'] === 'woo' && class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) {
+			$where_clauses[] = "related_order_id IS NOT NULL";
 		}
 
-		$total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_name" . $where_clause);
+		if ( ! empty( $_REQUEST['s'] ) ) {
+			$search = $wpdb->esc_like( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) );
+			$where_clauses[] = $wpdb->prepare( "(recipient LIKE %s OR subject LIKE %s OR error_message LIKE %s OR status LIKE %s)", '%' . $search . '%', '%' . $search . '%', '%' . $search . '%', '%' . $search . '%' );
+		}
+
+		$where_sql = '';
+		if ( ! empty( $where_clauses ) ) {
+			$where_sql = " WHERE " . implode( " AND ", $where_clauses );
+		}
+
+		$total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_name" . $where_sql);
 
 		$paged = $this->get_pagenum();
 		$offset = ( $paged - 1 ) * $per_page;
 
 		// Safe interpolation since $orderby and $order are strictly whitelisted and validated
 		$this->items = $wpdb->get_results( $wpdb->prepare(
-			"SELECT * FROM $table_name" . $where_clause . " ORDER BY $orderby $order LIMIT %d OFFSET %d",
+			"SELECT * FROM $table_name" . $where_sql . " ORDER BY $orderby $order LIMIT %d OFFSET %d",
 			$per_page, $offset
 		), ARRAY_A );
 
@@ -113,6 +122,11 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 
 $logs_table = new WP_FlareMail_Logs_Table();
 $logs_table->prepare_items();
+
+if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && $_REQUEST['action'] === 'wpflaremail_search_logs' ) {
+	$logs_table->display();
+	wp_die();
+}
 ?>
 <?php
 $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
@@ -336,13 +350,12 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					<path fill="#025483" d="M80.76,92.4s50.21-59.39,51.05-60.23.92-1.79.35-2.37-1.59-.76-2.65.08-66.33,52.05-66.33,52.05l-58.55-12.98s-4.03-.65-4.58-4.24,3.35-5.22,3.35-5.22L93.33,24.48,156.18.21s2.68-.91,5.31,1.08,1.59,6.02,1.59,6.02l-40.03,140.64s-.95,4.65-4.5,4.65-5.62-3.33-5.62-3.33l-32.17-56.86Z"/>
 					<path fill="#fb9002" d="M49.65,144.52c-11.07,10.19-24.1,16.88-39.62,21.63.43-17.57,8.01-33,17.84-47.35-6.34.97-11.12,2.5-17.39,4.56,6.79-22.05,25.93-35.99,47.55-28.18,5.25,1.9,10.61,4.57,13.75,9.48,12.74,19.96,3.42,44.49-18.7,54.29l.97-17.19c-1.3.19-2.73,1.23-4.39,2.76Z"/>
 				</svg>
-				<h1>WP FlairMail<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?></h1>
+				<h1>WPFlareMail<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?></h1>
 			</div>
 
 			<nav class="wpf-tabs">
 				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
 				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
-				<a href="?page=wpflaremail-documentation" class="wpf-tab <?php echo $current_page === 'wpflaremail-documentation' ? 'active' : ''; ?>">Documentation</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
 				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
 				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
@@ -362,30 +375,78 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 							</span>
 						<?php endif; ?>
 					</h2>
-					<p style="margin-bottom: 20px;"><?php esc_html_e( 'View the recent transactional email logs sent through the WP Flare Mail API.', 'wpflaremail' ); ?></p>
-					<form method="get">
+					<?php
+					global $wpdb;
+					$log_count = $wpdb->get_var( "SELECT COUNT(*) FROM " . $wpdb->prefix . "wpflaremail_logs" );
+					?>
+					<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+						<div>
+							<p style="margin-bottom: 4px; font-weight: 500;">
+								<?php esc_html_e( 'Recent transactional emails sent through WPFlareMail.', 'wpflaremail' ); ?>
+								<span style="background: #e2e8f0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 8px;"><?php echo intval( $log_count ); ?> / 100</span>
+							</p>
+							<p style="font-size: 13px; color: #64748b; margin: 0;">To prevent database bloat, we only save the last 100 logs. Export your logs or upgrade to Pro for extended retention.</p>
+						</div>
+						<div style="display: flex; gap: 8px;">
+							<form method="post" action="<?php echo esc_url( admin_url('admin-post.php') ); ?>">
+								<input type="hidden" name="action" value="wpflaremail_export_logs">
+								<?php wp_nonce_field( 'wpflaremail_export_logs' ); ?>
+								<button type="submit" class="button button-secondary">Export CSV</button>
+							</form>
+							<form method="post" onsubmit="return confirm('Are you sure you want to delete all logs?');">
+								<input type="hidden" name="action" value="wpflaremail_clear_logs">
+								<?php wp_nonce_field( 'wpflaremail_clear_logs' ); ?>
+								<button type="submit" class="button button-secondary" style="color: #d63638; border-color: transparent;">Clear Logs</button>
+							</form>
+						</div>
+					</div>
+					<form method="get" id="wpf-logs-form">
 						<input type="hidden" name="page" value="<?php echo isset($_REQUEST['page']) ? esc_attr(wp_unslash($_REQUEST['page'])) : ''; ?>" />
 						<?php if ( isset($_REQUEST['view']) ) : ?>
 							<input type="hidden" name="view" value="<?php echo esc_attr(wp_unslash($_REQUEST['view'])); ?>" />
 						<?php endif; ?>
-						<?php $logs_table->display(); ?>
+						<div style="margin-bottom: 12px;">
+							<?php $logs_table->search_box( __( 'Search Logs', 'wpflaremail' ), 'wpflaremail-logs-search' ); ?>
+						</div>
+						<div id="wpf-logs-table-wrapper">
+							<?php $logs_table->display(); ?>
+						</div>
 					</form>
 				</div>
 			</div>
 			
 			<aside class="wpf-sidebar">
 				<div class="wpf-widget">
+					<h3><?php esc_html_e( 'Test Email', 'wpflaremail' ); ?></h3>
+					<p style="font-size: 13px; color: #475569; margin-bottom: 12px;"><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'wpflaremail' ); ?></p>
+					<div style="display:flex; flex-direction:column; gap:8px;">
+						<input type="email" id="cf_test_email" class="regular-text" value="<?php echo esc_attr( get_option('admin_email') ); ?>" style="width:100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px;" />
+						<label style="font-size:13px; color:#475569; display:flex; align-items:center; gap:6px;">
+							<input type="checkbox" id="cf_test_format" value="1" />
+							<?php esc_html_e( 'Send as HTML (Default is Plaintext)', 'wpflaremail' ); ?>
+						</label>
+						<button type="button" class="button button-secondary" id="cf_send_test_btn" style="width:100%; justify-content:center;"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
+					</div>
+					<div style="margin-top: 10px; display:flex; align-items:center;">
+						<span id="cf_test_spinner" class="spinner" style="float:none; margin:0 8px 0 0;"></span>
+						<p class="description" id="cf_test_response" style="margin:0; font-weight: bold; font-size: 13px; line-height: 1.2;"></p>
+					</div>
+				</div>
+
+				<div class="wpf-widget">
 					<h3>Helpful Links</h3>
 					<ul class="wpf-link-list">
-						<li><a href="https://dash.cloudflare.com" target="_blank">Cloudflare Dashboard</a></li>
-						<li><a href="https://developers.cloudflare.com/email-service/" target="_blank">Email Service Docs</a></li>
+						<li><a href="https://wpflaremail.com/docs/getting-started" target="_blank">Getting Started & Setup <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
+						<li><a href="https://wpflaremail.com/docs/creating-api-token" target="_blank">Creating API Tokens <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
+						<li><a href="https://wpflaremail.com/docs/troubleshooting" target="_blank">Troubleshooting Guide <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
+						<li><a href="https://dash.cloudflare.com" target="_blank">Cloudflare Dashboard <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
 					</ul>
 				</div>
 				<?php if ( ! class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
 				<div class="wpf-widget wpf-widget-pro">
 					<h3>Upgrade to Pro</h3>
 					<p>Unlock Analytics, WooCommerce Injection, and Advanced Routing Rules.</p>
-					<a href="https://wpflaremail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WP Flare Mail Pro</a>
+					<a href="https://wpflaremail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WPFlareMail Pro</a>
 				</div>
 				<?php endif; ?>
 			</aside>
@@ -401,11 +462,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 			<span class="wpf-modal-close" onclick="document.getElementById('wpf-log-modal').style.display='none'">&times;</span>
 		</div>
 		<div class="wpf-modal-body">
-			<div class="wpf-field">
-				<label>Cloudflare Message ID:</label>
-				<code id="wpf-modal-cfid"></code>
-			</div>
-			<div class="wpf-field" id="wpf-error-field" style="display: none;">
+			<div class="wpf-field" id="wpf-error-field">
 				<label>Error Message:</label>
 				<code id="wpf-modal-error" style="color: #d63638; background: #fef2f2; border-color: #fecaca;"></code>
 			</div>
@@ -414,11 +471,14 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 </div>
 
 <script>
+	var wpfRestUrl = '<?php echo esc_url_raw( rest_url( "wpflaremail/v1" ) ); ?>';
+	var wpfRestNonce = '<?php echo wp_create_nonce( "wp_rest" ); ?>';
+</script>
+<script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function() {
 	var modal = document.getElementById('wpf-log-modal');
 	var detailLinks = document.querySelectorAll('.wpf-view-details');
 	var title = document.getElementById('wpf-modal-title');
-	var fieldCfid = document.getElementById('wpf-modal-cfid');
 	var fieldError = document.getElementById('wpf-modal-error');
 	var errorContainer = document.getElementById('wpf-error-field');
 
@@ -427,21 +487,14 @@ document.addEventListener('DOMContentLoaded', function() {
 			e.preventDefault();
 			
 			var status = this.getAttribute('data-status');
-			var cfid = this.getAttribute('data-cfid');
 			var error = this.getAttribute('data-error');
 
-			fieldCfid.textContent = cfid ? cfid : 'N/A';
-			
 			if (status === 'failed') {
 				title.textContent = 'Delivery Error';
 				errorContainer.style.display = 'block';
 				fieldError.textContent = error ? error : 'Unknown error occurred.';
-			} else {
-				title.textContent = 'Delivery Details';
-				errorContainer.style.display = 'none';
+				modal.style.display = 'flex';
 			}
-
-			modal.style.display = 'flex';
 		});
 	});
 
@@ -451,5 +504,108 @@ document.addEventListener('DOMContentLoaded', function() {
 			modal.style.display = 'none';
 		}
 	});
+
+	// Test Email Widget AJAX
+	var testBtn = document.getElementById('cf_send_test_btn');
+	if (testBtn) {
+		testBtn.addEventListener('click', function() {
+			var email = document.getElementById('cf_test_email').value;
+			var formatCb = document.getElementById('cf_test_format');
+			var is_html = (formatCb && formatCb.checked) ? 1 : 0;
+			if (!email) {
+				alert('<?php echo esc_js( __( 'Please enter an email address.', 'wpflaremail' ) ); ?>');
+				return;
+			}
+			
+			var spinner = document.getElementById('cf_test_spinner');
+			var response = document.getElementById('cf_test_response');
+			
+			testBtn.disabled = true;
+			spinner.classList.add('is-active');
+			response.textContent = '';
+			
+			var data = new URLSearchParams();
+			data.append('email', email);
+			data.append('is_html', is_html);
+			
+			fetch(wpfRestUrl + '/test-email', {
+				method: 'POST',
+				headers: {
+					'X-WP-Nonce': wpfRestNonce
+				},
+				body: data
+			})
+			.then(res => res.json())
+			.then(res => {
+				testBtn.disabled = false;
+				spinner.classList.remove('is-active');
+				if (res.success) {
+					response.style.color = '#10b981';
+					response.textContent = res.data.data ? res.data.data : res.data;
+				} else {
+					response.style.color = '#ef4444';
+					response.textContent = res.data.data ? res.data.data : res.data;
+				}
+			})
+			.catch(err => {
+				testBtn.disabled = false;
+				spinner.classList.remove('is-active');
+				response.style.color = '#ef4444';
+				response.textContent = '<?php echo esc_js( __( 'An unexpected server error occurred.', 'wpflaremail' ) ); ?>';
+			});
+		});
+	}
+
+	// AJAX Search Setup
+	var searchInput = document.getElementById('wpflaremail-logs-search-search-input');
+	var searchBtn = document.getElementById('search-submit');
+	var searchTimer;
+
+	if (searchInput) {
+		function performSearch() {
+			var wrapper = document.getElementById('wpf-logs-table-wrapper');
+			if (wrapper) wrapper.style.opacity = '0.5';
+
+			var data = new URLSearchParams();
+			data.append('s', searchInput.value);
+			
+			var viewParam = new URLSearchParams(window.location.search).get('view');
+			if (viewParam) data.append('view', viewParam);
+
+			fetch(wpfRestUrl + '/search-logs', { 
+					method: 'POST', 
+					headers: { 'X-WP-Nonce': wpfRestNonce },
+					body: data 
+			})
+			.then(res => res.text())
+			.then(html => {
+				if (wrapper) {
+					wrapper.innerHTML = html;
+					wrapper.style.opacity = '1';
+				}
+			})
+			.catch(() => { if(wrapper) wrapper.style.opacity = '1'; });
+		}
+
+		searchInput.addEventListener('input', function(e) {
+			clearTimeout(searchTimer);
+			searchTimer = setTimeout(performSearch, 400);
+		});
+
+		searchInput.addEventListener('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				clearTimeout(searchTimer);
+				performSearch();
+			}
+		});
+
+		if (searchBtn) {
+			searchBtn.addEventListener('click', function(e) {
+				e.preventDefault();
+				performSearch();
+			});
+		}
+	}
 });
 </script>
