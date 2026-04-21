@@ -165,6 +165,22 @@ class WP_FlareMail_Settings {
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
 		);
+
+		add_settings_field(
+			'from_email',
+			esc_html__( 'Force From Email', 'wpflaremail' ),
+			array( $this, 'from_email_callback' ),
+			'wpflaremail-settings',
+			'wpflaremail_setting_section'
+		);
+
+		add_settings_field(
+			'from_name',
+			esc_html__( 'Force From Name', 'wpflaremail' ),
+			array( $this, 'from_name_callback' ),
+			'wpflaremail-settings',
+			'wpflaremail_setting_section'
+		);
 	}
 
 	public function section_info() {
@@ -185,6 +201,12 @@ class WP_FlareMail_Settings {
 		}
 		if ( isset( $input['domain'] ) ) {
 			$sanitized['domain'] = sanitize_text_field( $input['domain'] );
+		}
+		if ( isset( $input['from_email'] ) ) {
+			$sanitized['from_email'] = sanitize_email( $input['from_email'] );
+		}
+		if ( isset( $input['from_name'] ) ) {
+			$sanitized['from_name'] = sanitize_text_field( $input['from_name'] );
 		}
 		return apply_filters( 'wpflaremail_sanitize_options', $sanitized, $input );
 	}
@@ -222,6 +244,24 @@ class WP_FlareMail_Settings {
 			isset( $options['domain'] ) ? esc_attr( $options['domain']) : ''
 		);
         echo '<p class="description">Need to configure Cloudflare Email Routing first? <a href="?page=wpflaremail-documentation#doc-domain" style="color:#025483;text-decoration:none;font-weight:600;">Read the guide</a>.</p>';
+	}
+
+	public function from_email_callback() {
+		$options = get_option( 'wpflaremail_settings_options' );
+		printf(
+			'<input type="email" id="from_email" name="wpflaremail_settings_options[from_email]" value="%s" placeholder="e.g. notifications@yourdomain.com" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
+			isset( $options['from_email'] ) ? esc_attr( $options['from_email']) : ''
+		);
+		echo '<p class="description">Optional. Overwrites the native WordPress default sending address with a specific global sender.</p>';
+	}
+
+	public function from_name_callback() {
+		$options = get_option( 'wpflaremail_settings_options' );
+		printf(
+			'<input type="text" id="from_name" name="wpflaremail_settings_options[from_name]" value="%s" placeholder="e.g. ' . esc_attr( get_bloginfo( 'name' ) ) . '" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
+			isset( $options['from_name'] ) ? esc_attr( $options['from_name']) : ''
+		);
+		echo '<p class="description">Optional. The sender name to display across all outbound emails.</p>';
 	}
 
 	public function ajax_test_email() {

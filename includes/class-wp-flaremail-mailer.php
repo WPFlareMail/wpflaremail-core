@@ -46,6 +46,79 @@ class WP_FlareMail_Mailer {
 		$headers     = isset( $atts['headers'] ) ? $atts['headers'] : '';
 		$attachments = isset( $atts['attachments'] ) ? $atts['attachments'] : array();
 
+		$from_email = ! empty( $options['from_email'] ) ? $options['from_email'] : '';
+		$from_name  = ! empty( $options['from_name'] ) ? $options['from_name'] : '';
+
+		$cc = array();
+		$bcc = array();
+		$reply_to = '';
+
+		if ( ! empty( $headers ) ) {
+			if ( ! is_array( $headers ) ) {
+				$headers = explode( "\n", str_replace( "\r\n", "\n", $headers ) );
+			}
+			foreach ( $headers as $header ) {
+				if ( strpos( $header, ':' ) === false ) {
+					continue;
+				}
+				list( $name, $content ) = explode( ':', trim( $header ), 2 );
+				$name    = trim( $name );
+				$content = trim( $content );
+
+				switch ( strtolower( $name ) ) {
+					case 'cc':
+						$cc = array_merge( $cc, explode( ',', $content ) );
+						break;
+					case 'bcc':
+						$bcc = array_merge( $bcc, explode( ',', $content ) );
+						break;
+					case 'reply-to':
+						$reply_to = $content;
+						break;
+					case 'from':
+						if ( empty( $from_email ) ) {
+							if ( preg_match( '/(.*)<(.+)>/', $content, $matches ) ) {
+								$from_name  = empty( $from_name ) ? trim( $matches[1], ' "\'' ) : $from_name;
+								$from_email = trim( $matches[2] );
+							} else {
+								$from_email = trim( $content );
+							}
+						}
+						break;
+				}
+			}
+		}
+
+		// Fallback to defaults if neither settings nor headers provided a sender.
+		if ( empty( $from_email ) ) {
+			$from_email = 'wordpress@' . trim( $domain );
+		}
+		if ( empty( $from_name ) ) {
+			$from_name = get_bloginfo( 'name' );
+		}
+
+		$cf_attachments = array();
+		if ( ! empty( $attachments ) ) {
+			if ( ! is_array( $attachments ) ) {
+				$attachments = array( $attachments );
+			}
+			foreach ( $attachments as $attachment ) {
+				if ( file_exists( $attachment ) ) {
+					$content = file_get_contents( $attachment );
+					if ( $content !== false ) {
+						$filetype = wp_check_filetype( $attachment );
+						$mime     = ! empty( $filetype['type'] ) ? $filetype['type'] : 'application/octet-stream';
+						$cf_attachments[] = array(
+							'content'     => base64_encode( $content ),
+							'filename'    => wp_basename( $attachment ),
+							'type'        => $mime,
+							'disposition' => 'attachment',
+						);
+					}
+				}
+			}
+		}
+
 		// Convert $to to array if it's a string.
 		if ( ! is_array( $to ) ) {
 			$to = explode( ',', $to );
@@ -74,8 +147,8 @@ class WP_FlareMail_Mailer {
 		$payload = array(
 			'to' => array(),
 			'from' => array(
-				'address' => 'wordpress@' . trim( $domain ),
-				'name'  => get_bloginfo( 'name' ),
+				'address' => $from_email,
+				'name'  => $from_name,
 			),
 			'subject'          => $subject,
 			'html' => $is_html ? $message : '',
@@ -83,7 +156,46 @@ class WP_FlareMail_Mailer {
 		);
 
 		foreach ( $to as $recipient ) {
-			$payload['to'][] = trim( $recipient );
+			// Extract email if formatted as "Name <email@domain.com>"
+			if ( preg_match( '/<(.+)>/', $recipient, $matches ) ) {
+				$payload['to'][] = array( 'email' => trim( $matches[1] ) );
+			} else {
+				$payload['to'][] = array( 'email' => trim( $recipient ) );
+			}
+		}
+
+		if ( ! empty( $cc ) ) {
+			$payload['cc'] = array();
+			foreach ( $cc as $recipient ) {
+				if ( preg_match( '/<(.+)>/', $recipient, $matches ) ) {
+					$payload['cc'][] = array( 'email' => trim( $matches[1] ) );
+				} else {
+					$payload['cc'][] = array( 'email' => trim( $recipient ) );
+				}
+			}
+		}
+
+		if ( ! empty( $bcc ) ) {
+			$payload['bcc'] = array();
+			foreach ( $bcc as $recipient ) {
+				if ( preg_match( '/<(.+)>/', $recipient, $matches ) ) {
+					$payload['bcc'][] = array( 'email' => trim( $matches[1] ) );
+				} else {
+					$payload['bcc'][] = array( 'email' => trim( $recipient ) );
+				}
+			}
+		}
+
+		if ( ! empty( $reply_to ) ) {
+			if ( preg_match( '/<(.+)>/', $reply_to, $matches ) ) {
+				$payload['reply_to'] = trim( $matches[1] );
+			} else {
+				$payload['reply_to'] = trim( $reply_to );
+			}
+		}
+
+		if ( ! empty( $cf_attachments ) ) {
+			$payload['attachments'] = $cf_attachments;
 		}
 
 		$args = array(
