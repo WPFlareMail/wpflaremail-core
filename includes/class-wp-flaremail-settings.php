@@ -33,7 +33,7 @@ class WP_FlareMail_Settings {
 		
 		$opts = get_option( 'wpflaremail_settings_options', array() );
 		$opts['domain'] = sanitize_text_field( $_POST['domain'] );
-		$opts['zone_id'] = sanitize_text_field( $_POST['zone_id'] );
+		$opts['account_id'] = sanitize_text_field( $_POST['account_id'] );
 		
 		$posted_token = sanitize_text_field( $_POST['api_token'] );
 		if ( '***************' !== $posted_token && '' !== $posted_token ) {
@@ -100,6 +100,15 @@ class WP_FlareMail_Settings {
 			'wpflaremail-logs',
 			array( $this, 'create_logs_page' )
 		);
+
+		add_submenu_page(
+			'wpflaremail-settings',
+			esc_html__( 'Documentation', 'wpflaremail' ),
+			esc_html__( 'Documentation', 'wpflaremail' ),
+			'manage_options',
+			'wpflaremail-documentation',
+			array( $this, 'create_documentation_page' )
+		);
 	}
 
 	public function create_admin_page() {
@@ -113,6 +122,10 @@ class WP_FlareMail_Settings {
 
 	public function create_logs_page() {
 		require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/logs.php';
+	}
+
+	public function create_documentation_page() {
+		require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/documentation.php';
 	}
 
 	public function page_init() {
@@ -138,9 +151,9 @@ class WP_FlareMail_Settings {
 		);
 
 		add_settings_field(
-			'zone_id',
-			esc_html__( 'Cloudflare Zone ID', 'wpflaremail' ),
-			array( $this, 'zone_id_callback' ),
+			'account_id',
+			esc_html__( 'Cloudflare Account ID', 'wpflaremail' ),
+			array( $this, 'account_id_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
 		);
@@ -167,8 +180,8 @@ class WP_FlareMail_Settings {
 				$sanitized['api_token'] = wpflaremail_encrypt( $posted_token );
 			}
 		}
-		if ( isset( $input['zone_id'] ) ) {
-			$sanitized['zone_id'] = sanitize_text_field( $input['zone_id'] );
+		if ( isset( $input['account_id'] ) ) {
+			$sanitized['account_id'] = sanitize_text_field( $input['account_id'] );
 		}
 		if ( isset( $input['domain'] ) ) {
 			$sanitized['domain'] = sanitize_text_field( $input['domain'] );
@@ -190,14 +203,16 @@ class WP_FlareMail_Settings {
 			'<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			esc_attr( $display_val )
 		);
+        echo '<p class="description">Need an API Token? <a href="?page=wpflaremail-documentation#doc-api_token" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
 	}
 
-	public function zone_id_callback() {
+	public function account_id_callback() {
 		$options = get_option( 'wpflaremail_settings_options' );
 		printf(
-			'<input type="text" id="zone_id" name="wpflaremail_settings_options[zone_id]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
-			isset( $options['zone_id'] ) ? esc_attr( $options['zone_id']) : ''
+			'<input type="text" id="account_id" name="wpflaremail_settings_options[account_id]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
+			isset( $options['account_id'] ) ? esc_attr( $options['account_id']) : ''
 		);
+        echo '<p class="description">Where is my Account ID? <a href="?page=wpflaremail-documentation#doc-account_id" style="color:#025483;text-decoration:none;font-weight:600;">Find it here</a>.</p>';
 	}
 
 	public function domain_callback() {
@@ -206,6 +221,7 @@ class WP_FlareMail_Settings {
 			'<input type="text" id="domain" name="wpflaremail_settings_options[domain]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			isset( $options['domain'] ) ? esc_attr( $options['domain']) : ''
 		);
+        echo '<p class="description">Need to configure Cloudflare Email Routing first? <a href="?page=wpflaremail-documentation#doc-domain" style="color:#025483;text-decoration:none;font-weight:600;">Read the guide</a>.</p>';
 	}
 
 	public function ajax_test_email() {

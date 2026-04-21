@@ -342,6 +342,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 			<nav class="wpf-tabs">
 				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
 				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<a href="?page=wpflaremail-documentation" class="wpf-tab <?php echo $current_page === 'wpflaremail-documentation' ? 'active' : ''; ?>">Documentation</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
 				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
 				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
@@ -377,7 +378,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					<h3>Helpful Links</h3>
 					<ul class="wpf-link-list">
 						<li><a href="https://dash.cloudflare.com" target="_blank">Cloudflare Dashboard</a></li>
-						<li><a href="https://developers.cloudflare.com/email-routing/" target="_blank">Email Routing Docs</a></li>
+						<li><a href="https://developers.cloudflare.com/email-service/" target="_blank">Email Service Docs</a></li>
 					</ul>
 				</div>
 				<?php if ( ! class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>

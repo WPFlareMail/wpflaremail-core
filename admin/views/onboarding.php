@@ -55,19 +55,19 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 				</svg>
 				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em;">Welcome to WP Flare Mail.</h1>
 			</div>
-			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Routing linked securely so you can bypass unreliable servers.</p>
+			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Service linked securely so you can bypass unreliable servers.</p>
 			
 			<label class="wt-label">Sender Domain</label>
 			<input type="text" id="ob_domain" class="wt-input" value="<?php echo esc_attr( $site_domain ); ?>" placeholder="example.com" />
-			<p class="description">The domain configured in Cloudflare Email Routing.</p>
+			<p class="description">The domain configured in Cloudflare Email Service.</p>
 
-			<label class="wt-label">Cloudflare Zone ID</label>
-			<input type="text" id="ob_zone" class="wt-input" placeholder="023e105f4ecef8ad9ca31a8372d0c353" />
-			<p class="description">Your 32-character zone identifier.</p>
+			<label class="wt-label">Cloudflare Account ID</label>
+			<input type="text" id="ob_account" class="wt-input" placeholder="023e105f4ecef8ad9ca31a8372d0c353" />
+			<p class="description">Your 32-character account identifier.</p>
 
 			<label class="wt-label">Cloudflare API Token</label>
 			<input type="text" id="ob_token" class="wt-input" placeholder="vGox_bXYZ..." />
-			<p class="description">Needs 'Email Routing Rules' read/write permissions.</p>
+			<p class="description">Needs 'Account > Email Sending' Edit permissions.</p>
 
 			<button id="btn_save_creds" class="wt-btn-primary">Save Credentials & Continue &rarr;</button>
 			<span id="creds_spinner" class="spinner" style="float:none; margin-top:30px;"></span>
@@ -98,15 +98,15 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 			<ul>
 				<li>
 					<a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank">Get your API Token</a>
-					<br/><small style="color:#94a3b8">Create a custom token with Zone > Email Routing Rules > Edit. <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/" target="_blank" style="text-decoration: underline; color: #64748b; font-size: 11px;">Read Docs</a></small>
+					<br/><small style="color:#94a3b8">Create a custom token with Account > Email Sending > Edit. <a href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/" target="_blank" style="text-decoration: underline; color: #64748b; font-size: 11px;">Read Docs</a></small>
 				</li>
 				<li style="margin-top:15px">
-					<a href="https://dash.cloudflare.com/?to=/:account/:zone" target="_blank">Find your Zone ID</a>
+					<a href="https://dash.cloudflare.com/?to=/:account/:zone" target="_blank">Find your Account ID</a>
 					<br/><small style="color:#94a3b8">Scroll down on your domain dashboard sidebar to locate it. <a href="https://developers.cloudflare.com/fundamentals/setup/find-account-and-zone-ids/" target="_blank" style="text-decoration: underline; color: #64748b; font-size: 11px;">Read Docs</a></small>
 				</li>
 				<li style="margin-top:15px">
-					<a href="https://developers.cloudflare.com/email-routing/setup/email-routing-addresses/" target="_blank">Configuring Sender Domain</a>
-					<br/><small style="color:#94a3b8">Review Cloudflare's official guide on configuring your domain for Email Routing.</small>
+					<a href="https://developers.cloudflare.com/email-service/" target="_blank">Configuring Sender Domain</a>
+					<br/><small style="color:#94a3b8">Review Cloudflare's official guide on configuring your domain for Email Service.</small>
 				</li>
 			</ul>
 		</div>
@@ -127,10 +127,10 @@ jQuery(document).ready(function($) {
 
 	$('#btn_save_creds').click(function() {
 		var domain = $('#ob_domain').val();
-		var zone = $('#ob_zone').val();
+		var account = $('#ob_account').val();
 		var token = $('#ob_token').val();
 
-		if(!domain || !zone || !token) {
+		if(!domain || !account || !token) {
 			$('#creds_error').text('All fields are required.').show();
 			return;
 		}
@@ -143,7 +143,7 @@ jQuery(document).ready(function($) {
 			action: 'wpflaremail_save_settings',
 			security: nonce,
 			domain: domain,
-			zone_id: zone,
+			account_id: account,
 			api_token: token
 		}, function(res) {
 			$('#btn_save_creds').prop('disabled', false);

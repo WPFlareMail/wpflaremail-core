@@ -20,7 +20,7 @@ If your domain is already using Cloudflare for DNS, you already have access to t
 This plugin makes it possible to connect WordPress directly to Cloudflare's `/email/routing/send` endpoint.
 
 ### Third-Party Services
-This plugin relies on the **Cloudflare Email Routing API** to function. When an email is sent via WordPress, the plugin processes the email and transmits the recipient address, sender address, subject line, and the body content payload securely over HTTPS directly to Cloudflare's servers (`api.cloudflare.com/client/v4/zones/{zone_id}/email/routing/send`).
+This plugin relies on the **Cloudflare Email Service API** to function. When an email is sent via WordPress, the plugin processes the email and transmits the recipient address, sender address, subject line, and the body content payload securely over HTTPS directly to Cloudflare's servers (`api.cloudflare.com/client/v4/accounts/{account_id}/email/sending/send`).
 No data is sent to our servers. By using this plugin, you agree to [Cloudflare's Terms of Service](https://www.cloudflare.com/website-terms/) and [Cloudflare's Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 
 ### Features

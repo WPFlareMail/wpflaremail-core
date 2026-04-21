@@ -7,6 +7,7 @@ if ( ! defined( 'WPINC' ) ) {
 $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
 ?>
 <div class="wrap wpflaremail-admin">
+	<?php settings_errors(); ?>
 	<style>
 		.wpf-admin-wrap {
 			font-family: system-ui, -apple-system, sans-serif;
@@ -230,6 +231,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 			<nav class="wpf-tabs">
 				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
 				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<a href="?page=wpflaremail-documentation" class="wpf-tab <?php echo $current_page === 'wpflaremail-documentation' ? 'active' : ''; ?>">Documentation</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
 				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
 				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
@@ -382,7 +384,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					<h3><?php esc_html_e( 'Test Email', 'wpflaremail' ); ?></h3>
 					<p style="font-size: 13px; color: #475569; margin-bottom: 12px;"><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'wpflaremail' ); ?></p>
 					<div style="display:flex; flex-direction:column; gap:8px;">
-						<input type="email" id="cf_test_email" class="regular-text" placeholder="<?php esc_attr_e( 'you@example.com', 'wpflaremail' ); ?>" style="width:100%;" />
+						<input type="email" id="cf_test_email" class="regular-text" value="<?php echo esc_attr( get_option('admin_email') ); ?>" style="width:100%;" />
 						<button type="button" class="button button-secondary" id="cf_send_test_btn" style="width:100%; justify-content:center;"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
 					</div>
 					<div style="margin-top: 10px; display:flex; align-items:center;">
@@ -395,7 +397,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					<h3>Helpful Links</h3>
 					<ul class="wpf-link-list">
 						<li><a href="https://dash.cloudflare.com" target="_blank">Cloudflare Dashboard</a></li>
-						<li><a href="https://developers.cloudflare.com/email-routing/" target="_blank">Email Routing Docs</a></li>
+						<li><a href="https://developers.cloudflare.com/email-service/" target="_blank">Email Service Docs</a></li>
 					</ul>
 				</div>
 				<?php if ( ! class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
