@@ -398,6 +398,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 							<p style="font-size: 13px; color: #64748b; margin: 0;">To prevent database bloat, we only save the last 100 logs. Export your logs or upgrade to Pro for extended retention.</p>
 						</div>
 						<div style="display: flex; gap: 8px;">
+							<a href="?page=wpflaremail-logs" class="button button-secondary">Refresh Logs</a>
 							<form method="post" action="<?php echo esc_url( admin_url('admin-post.php') ); ?>">
 								<input type="hidden" name="action" value="wpflaremail_export_logs">
 								<?php wp_nonce_field( 'wpflaremail_export_logs' ); ?>
