@@ -274,7 +274,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 				<?php endif; ?>
 
 <script>
-	var wpfRestUrl = '<?php echo esc_url_raw( rest_url( "wpflaremail/v1" ) ); ?>';
+	var wpfRestUrl = '<?php echo esc_url_raw( untrailingslashit( rest_url( "wpflaremail/v1" ) ) ); ?>';
 	var wpfRestNonce = '<?php echo wp_create_nonce( "wp_rest" ); ?>';
 </script>
 <script type="text/javascript">
@@ -304,16 +304,21 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 							success: function(res) {
 								$btn.prop('disabled', false);
 								$spinner.removeClass('is-active');
-								if (res.success) {
+								if (res && res.success) {
 									$response.css('color', '#10b981').text(res.data);
 								} else {
-									$response.css('color', '#ef4444').text(res.data);
+									var errMsg = (res && res.data) ? (typeof res.data === 'string' ? res.data : (res.message || 'Error occurred.')) : (res && res.message ? res.message : 'Unknown Error');
+									$response.css('color', '#ef4444').text(errMsg);
 								}
 							},
-							error: function() {
+							error: function(xhr) {
 								$btn.prop('disabled', false);
 								$spinner.removeClass('is-active');
-								$response.css('color', '#ef4444').text('<?php echo esc_js( __( 'An unexpected server error occurred.', 'wpflaremail' ) ); ?>');
+								var msg = 'Connection error.';
+								if (xhr.responseJSON && xhr.responseJSON.message) {
+									msg = xhr.responseJSON.message;
+								}
+								$response.css('color', '#ef4444').text(msg);
 							}
 						});
 					});

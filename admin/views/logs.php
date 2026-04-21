@@ -120,7 +120,17 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 	}
 }
 
-$logs_table = new WP_FlareMail_Logs_Table();
+if ( defined( 'WPFLAREMAIL_PRO_DIR' ) ) {
+	if ( file_exists( WPFLAREMAIL_PRO_DIR . 'admin/class-pro-graphql-logs-table.php' ) ) {
+		require_once WPFLAREMAIL_PRO_DIR . 'admin/class-pro-graphql-logs-table.php';
+	}
+}
+
+if ( class_exists( 'WP_FlareMail_Pro_GraphQL_Logs_Table' ) ) {
+	$logs_table = new WP_FlareMail_Pro_GraphQL_Logs_Table();
+} else {
+	$logs_table = new WP_FlareMail_Logs_Table();
+}
 $logs_table->prepare_items();
 
 if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && $_REQUEST['action'] === 'wpflaremail_search_logs' ) {
@@ -471,7 +481,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 </div>
 
 <script>
-	var wpfRestUrl = '<?php echo esc_url_raw( rest_url( "wpflaremail/v1" ) ); ?>';
+	var wpfRestUrl = '<?php echo esc_url_raw( untrailingslashit( rest_url( "wpflaremail/v1" ) ) ); ?>';
 	var wpfRestNonce = '<?php echo wp_create_nonce( "wp_rest" ); ?>';
 </script>
 <script type="text/javascript">
@@ -539,12 +549,13 @@ document.addEventListener('DOMContentLoaded', function() {
 			.then(res => {
 				testBtn.disabled = false;
 				spinner.classList.remove('is-active');
-				if (res.success) {
+				if (res && res.success) {
 					response.style.color = '#10b981';
-					response.textContent = res.data.data ? res.data.data : res.data;
+					response.textContent = res.data ? res.data : 'Success';
 				} else {
 					response.style.color = '#ef4444';
-					response.textContent = res.data.data ? res.data.data : res.data;
+					var errMsg = (res && res.data) ? (typeof res.data === 'string' ? res.data : (res.message || 'Error occurred.')) : (res && res.message ? res.message : 'Unknown Error');
+					response.textContent = errMsg;
 				}
 			})
 			.catch(err => {

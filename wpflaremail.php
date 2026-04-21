@@ -54,10 +54,10 @@ function run_wpflaremail() {
 	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-mailer.php';
 	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/wpflaremail-security.php';
 
-	if ( is_admin() ) {
-		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-settings.php';
-		new WP_FlareMail_Settings();
+	require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-settings.php';
+	new WP_FlareMail_Settings();
 
+	if ( is_admin() ) {
 		require_once WPFLAREMAIL_PLUGIN_DIR . 'includes/class-wp-flaremail-github-updater.php';
 		new WP_FlareMail_Github_Updater(
 			__FILE__,

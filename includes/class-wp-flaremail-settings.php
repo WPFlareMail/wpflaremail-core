@@ -54,6 +54,7 @@ class WP_FlareMail_Settings {
 		) );
 	}
 
+
 	public function rest_save_settings( WP_REST_Request $request ) {
 		$opts = get_option( 'wpflaremail_settings_options', array() );
 		$opts['domain'] = sanitize_text_field( $request->get_param('domain') );
@@ -213,8 +214,16 @@ class WP_FlareMail_Settings {
 
 		add_settings_field(
 			'domain',
-			esc_html__( 'Sending Domain', 'wpflaremail' ),
+			esc_html__( 'Domain Name', 'wpflaremail' ),
 			array( $this, 'domain_callback' ),
+			'wpflaremail-settings',
+			'wpflaremail_setting_section'
+		);
+
+		add_settings_field(
+			'enable_local_logging',
+			esc_html__( 'Enable Local Logging', 'wpflaremail' ),
+			array( $this, 'local_logging_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
 		);
@@ -250,11 +259,14 @@ class WP_FlareMail_Settings {
 			}
 		}
 		if ( isset( $input['account_id'] ) ) {
-			$sanitized['account_id'] = sanitize_text_field( $input['account_id'] );
+			$sanitized['account_id'] = sanitize_text_field( wp_unslash( $input['account_id'] ) );
 		}
 		if ( isset( $input['domain'] ) ) {
 			$sanitized['domain'] = sanitize_text_field( $input['domain'] );
 		}
+
+		$sanitized['enable_local_logging'] = isset( $input['enable_local_logging'] ) ? '1' : '0';
+
 		if ( isset( $input['from_email'] ) ) {
 			$sanitized['from_email'] = sanitize_email( $input['from_email'] );
 		}
@@ -294,9 +306,19 @@ class WP_FlareMail_Settings {
 		$options = get_option( 'wpflaremail_settings_options' );
 		printf(
 			'<input type="text" id="domain" name="wpflaremail_settings_options[domain]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
-			isset( $options['domain'] ) ? esc_attr( $options['domain']) : ''
+			isset( $options['domain'] ) ? esc_attr( $options['domain'] ) : ''
 		);
-        echo '<p class="description">Need to configure Cloudflare Email Routing first? <a href="https://wpflaremail.com/docs/email-routing" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Read the guide</a>.</p>';
+		echo '<p class="description"><a href="https://wpflaremail.com/docs/email-routing" target="_blank" style="color: #64748b; text-decoration: none;">Need to configure Cloudflare Email Routing first?</a></p>';
+	}
+
+	public function local_logging_callback() {
+		$options = get_option( 'wpflaremail_settings_options' );
+		$is_enabled = ! isset( $options['enable_local_logging'] ) || '1' === $options['enable_local_logging']; // Default true
+		printf(
+			'<label for="enable_local_logging"><input type="checkbox" id="enable_local_logging" name="wpflaremail_settings_options[enable_local_logging]" value="1" %s /> Store the last 100 emails in the local WordPress database.</label>',
+			checked( $is_enabled, true, false )
+		);
+		echo '<p class="description">Recommended. Disable this only if you exclusively want to rely on Cloudflare GraphQL for logs.</p>';
 	}
 
 	public function from_email_callback() {

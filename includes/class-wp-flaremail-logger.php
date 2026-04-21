@@ -59,6 +59,11 @@ class WP_FlareMail_Logger {
 	 * @param string $error_message The error message (optional).
 	 */
 	public static function insert_log( $recipient, $subject, $status, $cf_message_id = '', $error_message = '' ) {
+		$options = get_option( 'wpflaremail_settings_options', array() );
+		if ( isset( $options['enable_local_logging'] ) && '0' === $options['enable_local_logging'] ) {
+			return; // Local DB caching deliberately disabled by user.
+		}
+
 		global $wpdb;
 		$table_name = self::get_table_name();
 
