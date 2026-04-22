@@ -210,8 +210,6 @@ class WP_FlareMail_Mailer {
 			'sslverify'   => true,
 			'data_format' => 'body',
 		);
-		
-		file_put_contents(__DIR__ . '/cf_api_payload.txt', wp_json_encode( $payload ));
 
 		$response = wp_remote_post( $endpoint, $args );
 
@@ -224,8 +222,6 @@ class WP_FlareMail_Mailer {
 
 		$status_code   = wp_remote_retrieve_response_code( $response );
 		$response_body = wp_remote_retrieve_body( $response );
-		
-		file_put_contents(__DIR__ . '/cf_api_dump.txt', $response_body);
 
 		$data = json_decode( $response_body, true );
 

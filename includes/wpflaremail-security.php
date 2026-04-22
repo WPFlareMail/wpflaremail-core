@@ -18,10 +18,14 @@ if ( ! function_exists( 'wpflaremail_get_encryption_key' ) ) {
 	 */
 	function wpflaremail_get_encryption_key() {
 		$key = '';
-		if ( defined( 'AUTH_KEY' ) && defined( 'SECURE_AUTH_KEY' ) ) {
+		if ( defined( 'AUTH_KEY' ) && defined( 'SECURE_AUTH_KEY' ) && '' !== AUTH_KEY ) {
 			$key = AUTH_KEY . SECURE_AUTH_KEY;
 		} else {
-			$key = 'wpflaremail_fallback_salt_never_use_in_prod';
+			$key = get_option( 'wpflaremail_encryption_fallback_key' );
+			if ( empty( $key ) ) {
+				$key = bin2hex( openssl_random_pseudo_bytes( 32 ) );
+				update_option( 'wpflaremail_encryption_fallback_key', $key );
+			}
 		}
 		// Hash the key to ensure it's a 32-byte string for aes-256-cbc.
 		return hash( 'sha256', $key, true );
