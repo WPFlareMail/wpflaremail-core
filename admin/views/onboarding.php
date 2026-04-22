@@ -49,11 +49,10 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 		<!-- STEP 1: CREDENTIALS -->
 		<div id="step-1" class="wpflaremail-step active">
 			<div style="display: flex; align-items: center; margin-bottom: 20px; gap: 15px;">
-				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 163.29 166.15" style="width: 48px; height: 48px; flex-shrink: 0;">
-					<path fill="#025483" d="M80.76,92.4s50.21-59.39,51.05-60.23.92-1.79.35-2.37-1.59-.76-2.65.08-66.33,52.05-66.33,52.05l-58.55-12.98s-4.03-.65-4.58-4.24,3.35-5.22,3.35-5.22L93.33,24.48,156.18.21s2.68-.91,5.31,1.08,1.59,6.02,1.59,6.02l-40.03,140.64s-.95,4.65-4.5,4.65-5.62-3.33-5.62-3.33l-32.17-56.86Z"/>
-					<path fill="#fb9002" d="M49.65,144.52c-11.07,10.19-24.1,16.88-39.62,21.63.43-17.57,8.01-33,17.84-47.35-6.34.97-11.12,2.5-17.39,4.56,6.79-22.05,25.93-35.99,47.55-28.18,5.25,1.9,10.61,4.57,13.75,9.48,12.74,19.96,3.42,44.49-18.7,54.29l.97-17.19c-1.3.19-2.73,1.23-4.39,2.76Z"/>
-				</svg>
-				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em;">Welcome to WPFlareMail.</h1>
+				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px;">
+					Welcome to 
+					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg' ); ?>" style="height: 48px; width: auto; flex-shrink: 0; transform: translateY(4px);" alt="WPFlareMail" />
+				</h1>
 			</div>
 			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Service linked securely so you can bypass unreliable servers.</p>
 			

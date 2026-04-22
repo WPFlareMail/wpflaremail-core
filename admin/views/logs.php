@@ -170,8 +170,6 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 			line-height: 1;
 		}
 		.wpf-brand svg {
-			width: 36px;
-			height: 36px;
 			flex-shrink: 0;
 		}
 		.wpf-tabs {
@@ -356,11 +354,10 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 	<div class="wpf-admin-wrap">
 		<div class="wpf-header">
 			<div class="wpf-brand">
-				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 163.29 166.15">
-					<path fill="#025483" d="M80.76,92.4s50.21-59.39,51.05-60.23.92-1.79.35-2.37-1.59-.76-2.65.08-66.33,52.05-66.33,52.05l-58.55-12.98s-4.03-.65-4.58-4.24,3.35-5.22,3.35-5.22L93.33,24.48,156.18.21s2.68-.91,5.31,1.08,1.59,6.02,1.59,6.02l-40.03,140.64s-.95,4.65-4.5,4.65-5.62-3.33-5.62-3.33l-32.17-56.86Z"/>
-					<path fill="#fb9002" d="M49.65,144.52c-11.07,10.19-24.1,16.88-39.62,21.63.43-17.57,8.01-33,17.84-47.35-6.34.97-11.12,2.5-17.39,4.56,6.79-22.05,25.93-35.99,47.55-28.18,5.25,1.9,10.61,4.57,13.75,9.48,12.74,19.96,3.42,44.49-18.7,54.29l.97-17.19c-1.3.19-2.73,1.23-4.39,2.76Z"/>
-				</svg>
-				<h1>WPFlareMail<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?></h1>
+				<h1 style="display:flex; align-items:center; margin:0;">
+					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg' ); ?>" style="height: 36px; width: auto;" alt="WPFlareMail" />
+					<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?>
+				</h1>
 			</div>
 
 			<nav class="wpf-tabs">
