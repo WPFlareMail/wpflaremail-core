@@ -1,0 +1,60 @@
+name: Release Free Plugin to GitHub
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    name: Package & Create Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Package Plugin Directory
+        run: |
+          echo "Preparing the wpflaremail distribution directory..."
+          mkdir release-build
+          mkdir release-build/wpflaremail
+          
+          echo "Copying plugin files..."
+          # Use rsync to copy everything except dev dependencies, hidden folders, and build artifacts
+          rsync -av --progress ./ release-build/wpflaremail/ \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.gitignore' \
+            --exclude 'release-build' \
+            --exclude '*~' \
+            --exclude '*.log' \
+            --exclude 'node_modules'
+            
+          echo "Zipping the directory..."
+          cd release-build
+          zip -r wpflaremail.zip wpflaremail/
+          
+          echo "Zip generation complete!"
+
+      - name: Extract Version
+        id: get_version
+        run: |
+          VERSION=$(grep -i "Version:" wpflaremail.php | awk '{print $3}')
+          echo "version=v$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.get_version.outputs.version }}
+          name: Release ${{ steps.get_version.outputs.version }}
+          files: release-build/wpflaremail.zip
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
