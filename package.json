@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:zip": "cd .. && rm -f wpflaremail/wpflaremail.zip && zip -r wpflaremail/wpflaremail.zip wpflaremail/ -x 'wpflaremail/.git*' 'wpflaremail/.DS_Store*' 'wpflaremail/package*.json'"
+    "build:zip": "cd .. && rm -f wpflaremail/wpflaremail.zip && zip -r wpflaremail/wpflaremail.zip wpflaremail/ -x 'wpflaremail/.git*' 'wpflaremail/.DS_Store*' 'wpflaremail/package*.json'",
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "env:clean": "wp-env clean",
+    "test:php": "wp-env run tests-cli --env-cwd=wp-content/plugins/wpflaremail vendor/bin/phpunit"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^9.5.0",
+    "@wordpress/scripts": "^27.9.0"
   }
 }
