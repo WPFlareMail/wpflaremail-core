@@ -4,7 +4,7 @@ Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 5.6
 Tested up to: 6.4
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,9 @@ Yes. WPFlareMail intercepts the email early in the pipeline via `pre_wp_mail`. I
 2. The detailed transactional email log table.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fixed setup wizard rejecting valid credentials with "Please fill out all API Configuration fields" due to mismatched form field identifiers.
 
 = 1.0.0 =
 * Initial public release.

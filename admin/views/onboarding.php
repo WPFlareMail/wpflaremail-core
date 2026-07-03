@@ -132,8 +132,8 @@ jQuery(document).ready(function($) {
 
 	$('#btn_save_creds').click(function() {
 		var domain = $('#ob_domain').val();
-		var accountId = $('#wpf_account_id').val();
-		var apiToken = $('#wpf_api_token').val();
+		var accountId = $('#ob_account').val();
+		var apiToken = $('#ob_token').val();
 
 		if (!domain || !accountId || !apiToken) {
 			alert('Please fill out all API Configuration fields.');
