@@ -21,9 +21,9 @@ jobs:
       - name: Package Plugin Directory
         run: |
           echo "Preparing the wpflaremail distribution directory..."
-          mkdir release-build
-          mkdir release-build/wpflaremail
-          
+          rm -rf release-build
+          mkdir -p release-build/wpflaremail
+
           echo "Copying plugin files..."
           # Use rsync to copy everything except dev dependencies, hidden folders, and build artifacts
           rsync -av --progress ./ release-build/wpflaremail/ \
