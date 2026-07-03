@@ -1,8 +1,0 @@
-{
-  "name": "wpflaremail",
-  "version": "1.0.0",
-  "private": true,
-  "scripts": {
-    "build:zip": "cd .. && rm -f wpflaremail/wpflaremail.zip && zip -r wpflaremail/wpflaremail.zip wpflaremail/ -x 'wpflaremail/.git*' 'wpflaremail/.DS_Store*' 'wpflaremail/package*.json'"
-  }
-}

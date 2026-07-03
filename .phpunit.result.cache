@@ -1,0 +1,1 @@
+{"version":1,"defects":{"Test_Activation::test_custom_table_created":3,"Test_Mailer::test_wp_mail_intercept_success":3,"Test_Mailer::test_wp_mail_intercept_failure":3},"times":{"Test_Activation::test_custom_table_created":0.011,"Test_Mailer::test_wp_mail_intercept_success":0.005,"Test_Mailer::test_wp_mail_intercept_failure":0.003}}
