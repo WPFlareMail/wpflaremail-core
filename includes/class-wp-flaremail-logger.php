@@ -67,6 +67,7 @@ class WP_FlareMail_Logger {
 		global $wpdb;
 		$table_name = self::get_table_name();
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- writing to the plugin's own custom log table.
 		$wpdb->insert(
 			$table_name,
 			array(
@@ -98,11 +99,11 @@ class WP_FlareMail_Logger {
 		global $wpdb;
 		$table_name = self::get_table_name();
 
-		$count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- counting rows in the plugin's own custom table; name is $wpdb->prefix based.
 		if ( $count > 100 ) {
 			$limit = $count - 100;
 			// Delete oldest entries.
-			$wpdb->query( $wpdb->prepare( "DELETE FROM $table_name ORDER BY id ASC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( $wpdb->prepare( "DELETE FROM $table_name ORDER BY id ASC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- pruning the plugin's own custom table.
 		}
 	}
 }

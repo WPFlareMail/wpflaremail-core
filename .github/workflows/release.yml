@@ -30,10 +30,22 @@ jobs:
             --exclude '.git' \
             --exclude '.github' \
             --exclude '.gitignore' \
+            --exclude '.wordpress-org' \
             --exclude 'release-build' \
             --exclude '*~' \
             --exclude '*.log' \
-            --exclude 'node_modules'
+            --exclude '*.zip' \
+            --exclude '.DS_Store' \
+            --exclude 'node_modules' \
+            --exclude 'vendor' \
+            --exclude 'composer.json' \
+            --exclude 'composer.lock' \
+            --exclude 'package.json' \
+            --exclude 'package-lock.json' \
+            --exclude '.phpunit.result.cache' \
+            --exclude 'phpunit.xml' \
+            --exclude 'tests' \
+            --exclude 'RELEASING.md'
             
           echo "Zipping the directory..."
           cd release-build

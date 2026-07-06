@@ -96,6 +96,40 @@ if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wpflaremail_get_token_constant' ) ) {
+	/**
+	 * Returns the API token defined in wp-config.php, or '' when none is set.
+	 * WPFLAREMAIL_CF_API_TOKEN is the documented name; WPFLAREMAIL_API_TOKEN is
+	 * kept for backwards compatibility.
+	 *
+	 * @return string
+	 */
+	function wpflaremail_get_token_constant() {
+		if ( defined( 'WPFLAREMAIL_CF_API_TOKEN' ) && WPFLAREMAIL_CF_API_TOKEN ) {
+			return WPFLAREMAIL_CF_API_TOKEN;
+		}
+		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
+			return WPFLAREMAIL_API_TOKEN;
+		}
+		return '';
+	}
+}
+
+if ( ! function_exists( 'wpflaremail_get_account_id' ) ) {
+	/**
+	 * Retrieves the Cloudflare Account ID, prioritizing the wp-config constant.
+	 *
+	 * @return string
+	 */
+	function wpflaremail_get_account_id() {
+		if ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) {
+			return WPFLAREMAIL_CF_ACCOUNT_ID;
+		}
+		$options = get_option( 'wpflaremail_settings_options', array() );
+		return isset( $options['account_id'] ) ? $options['account_id'] : '';
+	}
+}
+
 if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 	/**
 	 * Retrieves the Cloudflare API token, prioritizing the wp-config constant.
@@ -105,8 +139,9 @@ if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 	 */
 	function wpflaremail_get_api_token() {
 		// Priority 1: wp-config.php constant.
-		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
-			return WPFLAREMAIL_API_TOKEN;
+		$constant_token = wpflaremail_get_token_constant();
+		if ( $constant_token ) {
+			return $constant_token;
 		}
 
 		// Priority 2: Database option.

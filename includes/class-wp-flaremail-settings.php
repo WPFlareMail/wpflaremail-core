@@ -24,6 +24,49 @@ class WP_FlareMail_Settings {
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_post_wpflaremail_export_logs', array( $this, 'export_logs_csv' ) );
+		add_action( 'wp_dashboard_setup', array( $this, 'register_dashboard_widget' ) );
+	}
+
+	public function register_dashboard_widget() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		wp_add_dashboard_widget(
+			'wpflaremail_recent_emails',
+			esc_html__( 'WPFlareMail: Recent Emails', 'wpflaremail' ),
+			array( $this, 'render_dashboard_widget' )
+		);
+	}
+
+	public function render_dashboard_widget() {
+		global $wpdb;
+		$table_name = WP_FlareMail_Logger::get_table_name();
+		$logs = $wpdb->get_results( "SELECT time_sent, recipient, subject, status FROM `$table_name` ORDER BY id DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- reading the plugin's own custom log table; name is $wpdb->prefix based.
+
+		if ( empty( $logs ) ) {
+			echo '<p>' . esc_html__( 'No emails logged yet. Once WordPress sends its first email through Cloudflare, it will show up here.', 'wpflaremail' ) . '</p>';
+			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-settings' ) ) . '">' . esc_html__( 'Configure WPFlareMail', 'wpflaremail' ) . '</a></p>';
+			return;
+		}
+
+		echo '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+		echo '<thead><tr>';
+		echo '<th style="text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Recipient', 'wpflaremail' ) . '</th>';
+		echo '<th style="text-align:left;padding:4px 8px;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Sent', 'wpflaremail' ) . '</th>';
+		echo '<th style="text-align:right;padding:4px 0 4px 8px;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Status', 'wpflaremail' ) . '</th>';
+		echo '</tr></thead><tbody>';
+		foreach ( $logs as $log ) {
+			$is_sent = ( 'sent' === $log['status'] );
+			$badge_color = $is_sent ? '#15803d' : '#b91c1c';
+			$badge_bg = $is_sent ? '#f0fdf4' : '#fef2f2';
+			echo '<tr>';
+			echo '<td style="padding:6px 8px 6px 0;border-bottom:1px solid #f1f5f9;" title="' . esc_attr( $log['subject'] ) . '">' . esc_html( $log['recipient'] ) . '</td>';
+			echo '<td style="padding:6px 8px;border-bottom:1px solid #f1f5f9;color:#64748b;">' . esc_html( mysql2date( 'M j, H:i', $log['time_sent'] ) ) . '</td>';
+			echo '<td style="padding:6px 0 6px 8px;border-bottom:1px solid #f1f5f9;text-align:right;"><span style="background:' . esc_attr( $badge_bg ) . ';color:' . esc_attr( $badge_color ) . ';font-weight:600;font-size:11px;padding:2px 8px;border-radius:9999px;">' . esc_html( ucfirst( $log['status'] ) ) . '</span></td>';
+			echo '</tr>';
+		}
+		echo '</tbody></table>';
+		echo '<p style="margin-bottom:0;"><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-logs' ) ) . '">' . esc_html__( 'View all email logs', 'wpflaremail' ) . ' &rarr;</a></p>';
 	}
 
 	public function register_rest_routes() {
@@ -41,12 +84,6 @@ class WP_FlareMail_Settings {
 			'permission_callback' => function() { return current_user_can( 'manage_options' ); }
 		) );
 
-		register_rest_route( $namespace, '/subscribe', array(
-			'methods'             => 'POST',
-			'callback'            => array( $this, 'rest_subscribe' ),
-			'permission_callback' => function() { return current_user_can( 'manage_options' ); }
-		) );
-
 		register_rest_route( $namespace, '/search-logs', array(
 			'methods'             => 'POST',
 			'callback'            => array( $this, 'rest_search_logs' ),
@@ -58,36 +95,38 @@ class WP_FlareMail_Settings {
 	public function rest_save_settings( WP_REST_Request $request ) {
 		$opts = get_option( 'wpflaremail_settings_options', array() );
 		$opts['domain'] = sanitize_text_field( $request->get_param('domain') );
-		$opts['account_id'] = sanitize_text_field( $request->get_param('account_id') );
-		
-		$posted_token = sanitize_text_field( $request->get_param('api_token') );
-		if ( '***************' !== $posted_token && '' !== $posted_token ) {
-			$opts['api_token'] = wpflaremail_encrypt( $posted_token );
-		}
-		
-		update_option( 'wpflaremail_settings_options', $opts );
-		return rest_ensure_response( array( 'success' => true ) );
-	}
 
-	public function rest_subscribe( WP_REST_Request $request ) {
-		$email = sanitize_email( $request->get_param('email') );
-		update_option( 'wpflaremail_subscribed_email', $email );
+		// Credentials managed via wp-config.php constants are never written to the database.
+		if ( ! ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) ) {
+			$opts['account_id'] = sanitize_text_field( $request->get_param('account_id') );
+		}
+
+		if ( ! wpflaremail_get_token_constant() ) {
+			$posted_token = sanitize_text_field( $request->get_param('api_token') );
+			if ( '***************' !== $posted_token && '' !== $posted_token ) {
+				$opts['api_token'] = wpflaremail_encrypt( $posted_token );
+			}
+		}
+
+		update_option( 'wpflaremail_settings_options', $opts );
 		return rest_ensure_response( array( 'success' => true ) );
 	}
 
 	public function export_logs_csv() {
 		check_admin_referer( 'wpflaremail_export_logs' );
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( 'Permission denied.' );
+			wp_die( esc_html__( 'Permission denied.', 'wpflaremail' ) );
 		}
 
 		global $wpdb;
 		$table_name = $wpdb->prefix . 'wpflaremail_logs';
-		$logs = $wpdb->get_results( "SELECT * FROM $table_name ORDER BY id DESC", ARRAY_A );
+		$logs = $wpdb->get_results( "SELECT * FROM $table_name ORDER BY id DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- exporting the plugin's own custom log table; name is $wpdb->prefix based.
 
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename=wpflaremail_logs_' . gmdate( 'Y-m-d' ) . '.csv' );
 
+		// Streaming a CSV download to php://output, not writing to the filesystem, so WP_Filesystem does not apply.
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		$output = fopen( 'php://output', 'w' );
 		// Write headers
 		fputcsv( $output, array( 'ID', 'Time Sent', 'Recipient', 'Subject', 'Status', 'Message ID', 'Error Message' ) );
@@ -106,6 +145,7 @@ class WP_FlareMail_Settings {
 			}
 		}
 		fclose( $output );
+		// phpcs:enable
 		exit;
 	}
 
@@ -136,7 +176,8 @@ class WP_FlareMail_Settings {
 		);
 
 		$options = get_option( 'wpflaremail_settings_options' );
-		if ( empty( $options['api_token'] ) || empty( $options['domain'] ) ) {
+		$has_token = ! empty( $options['api_token'] ) || wpflaremail_get_token_constant();
+		if ( ! $has_token || empty( $options['domain'] ) ) {
 			// Rename the default top-level duplicate submenu
 			add_submenu_page(
 				'wpflaremail-settings',
@@ -171,7 +212,7 @@ class WP_FlareMail_Settings {
 
 	public function create_admin_page() {
 		$options = get_option( 'wpflaremail_settings_options' );
-		if ( empty( $options['api_token'] ) && empty( $options['domain'] ) ) {
+		if ( empty( $options['api_token'] ) && ! wpflaremail_get_token_constant() && empty( $options['domain'] ) ) {
 			require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/onboarding.php';
 		} else {
 			require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/settings.php';
@@ -252,13 +293,13 @@ class WP_FlareMail_Settings {
 	public function sanitize_options( $input ) {
 		$sanitized = get_option( 'wpflaremail_settings_options', array() );
 		
-		if ( isset( $input['api_token'] ) ) {
+		if ( isset( $input['api_token'] ) && ! wpflaremail_get_token_constant() ) {
 			$posted_token = sanitize_text_field( $input['api_token'] );
 			if ( '***************' !== $posted_token && '' !== $posted_token ) {
 				$sanitized['api_token'] = wpflaremail_encrypt( $posted_token );
 			}
 		}
-		if ( isset( $input['account_id'] ) ) {
+		if ( isset( $input['account_id'] ) && ! ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) ) {
 			$sanitized['account_id'] = sanitize_text_field( wp_unslash( $input['account_id'] ) );
 		}
 		if ( isset( $input['domain'] ) ) {
@@ -277,7 +318,7 @@ class WP_FlareMail_Settings {
 	}
 
 	public function api_token_callback() {
-		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
+		if ( wpflaremail_get_token_constant() ) {
 			echo '<input type="password" id="api_token_display" value="" class="regular-text" style="background-color: #f1f5f9; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" disabled placeholder="Configured securely in wp-config.php" />';
 			echo '<p class="description">Your API Token is currently managed securely via your <code>wp-config.php</code> file.</p>';
 			return;
@@ -303,6 +344,12 @@ class WP_FlareMail_Settings {
 	}
 
 	public function account_id_callback() {
+		if ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) {
+			echo '<input type="text" id="account_id_display" value="" class="regular-text" style="background-color: #f1f5f9; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" disabled placeholder="Configured securely in wp-config.php" />';
+			echo '<p class="description">Your Account ID is currently managed securely via your <code>wp-config.php</code> file.</p>';
+			return;
+		}
+
 		$options = get_option( 'wpflaremail_settings_options' );
 		printf(
 			'<input type="text" id="account_id" name="wpflaremail_settings_options[account_id]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',

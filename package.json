@@ -1,8 +1,8 @@
 {
   "name": "wpflaremail",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
-    "build:zip": "cd .. && rm -f wpflaremail/wpflaremail.zip && zip -r wpflaremail/wpflaremail.zip wpflaremail/ -x 'wpflaremail/.git*' 'wpflaremail/.DS_Store*' 'wpflaremail/package*.json'"
+    "build:zip": "cd .. && rm -f wpflaremail/wpflaremail.zip && zip -r wpflaremail/wpflaremail.zip wpflaremail/ -x 'wpflaremail/.git/*' 'wpflaremail/.git*' 'wpflaremail/.github/*' 'wpflaremail/.wordpress-org/*' 'wpflaremail/node_modules/*' 'wpflaremail/vendor/*' 'wpflaremail/release-build/*' 'wpflaremail/tests/*' 'wpflaremail/composer.*' 'wpflaremail/package*.json' 'wpflaremail/.phpunit.result.cache' 'wpflaremail/*.zip' 'wpflaremail/RELEASING.md' '*.DS_Store'"
   }
 }

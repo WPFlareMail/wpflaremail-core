@@ -33,7 +33,7 @@ class WP_FlareMail_Mailer {
 		$options   = get_option( 'wpflaremail_settings_options' );
 		$api_token = wpflaremail_get_api_token();
 		$domain    = isset( $options['domain'] ) ? $options['domain'] : '';
-		$account_id   = isset( $options['account_id'] ) ? $options['account_id'] : '';
+		$account_id   = wpflaremail_get_account_id();
 
 		if ( empty( $api_token ) || empty( $domain ) || empty( $account_id ) ) {
 			// Fallback to native wp_mail if not configured.
@@ -126,21 +126,6 @@ class WP_FlareMail_Mailer {
 
 		// Check if content appears to be HTML.
 		$is_html = ( false !== strpos( $message, '<' ) && false !== strpos( $message, '>' ) );
-
-		// Append free branding if Pro is not active.
-		if ( ! class_exists( 'WP_FlareMail_Pro_Mailer' ) ) {
-			$branding = '<br><br><hr style="border:0;border-top:1px solid #eaeaea;margin:24px 0 16px;"><table border="0" cellpadding="0" cellspacing="0" width="100%"><tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b7280;text-align:center;">Delivered securely at the edge by <a href="https://wpflaremail.com" style="color:#025483;text-decoration:none;font-weight:600;">WPFlareMail</a></td></tr></table>';
-
-			if ( $is_html ) {
-				if ( false !== stripos( $message, '</body>' ) ) {
-					$message = str_ireplace( '</body>', $branding . '</body>', $message );
-				} else {
-					$message .= $branding;
-				}
-			} else {
-				$message .= "\n\n---\nDelivered securely at the edge by WPFlareMail (https://wpflaremail.com)\n";
-			}
-		}
 
 		$endpoint = 'https://api.cloudflare.com/client/v4/accounts/' . trim( $account_id ) . '/email/sending/send';
 

@@ -5,8 +5,9 @@ if ( ! defined( 'WPINC' ) ) {
 
 if ( isset( $_POST['action'] ) && $_POST['action'] === 'wpflaremail_clear_logs' && check_admin_referer( 'wpflaremail_clear_logs' ) && current_user_can( 'manage_options' ) ) {
 	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- emptying the plugin's own custom log table; name is $wpdb->prefix based.
 	$wpdb->query( "TRUNCATE TABLE " . $wpdb->prefix . "wpflaremail_logs" );
-	wp_redirect( admin_url( 'admin.php?page=wpflaremail-logs' ) );
+	wp_safe_redirect( admin_url( 'admin.php?page=wpflaremail-logs' ) );
 	exit;
 }
 
@@ -82,12 +83,13 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 
 		$this->_column_headers = array($columns, $hidden, $sortable);
 
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only list-table sorting, filtering and search parameters; no state is changed.
 		$valid_orderbys = array('id', 'time_sent', 'status');
-		$orderby = ( ! empty( $_GET['orderby'] ) && in_array( $_GET['orderby'], $valid_orderbys ) ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : 'id';
-		$order   = ( ! empty( $_GET['order'] ) && strtolower( wp_unslash( $_GET['order'] ) ) === 'asc' ) ? 'ASC' : 'DESC';
+		$orderby = ( ! empty( $_GET['orderby'] ) && in_array( sanitize_text_field( wp_unslash( $_GET['orderby'] ) ), $valid_orderbys, true ) ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : 'id';
+		$order   = ( ! empty( $_GET['order'] ) && 'asc' === strtolower( sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) ) ? 'ASC' : 'DESC';
 
 		$where_clauses = array();
-		if ( isset( $_REQUEST['view'] ) && $_REQUEST['view'] === 'woo' && class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) {
+		if ( isset( $_REQUEST['view'] ) && 'woo' === sanitize_text_field( wp_unslash( $_REQUEST['view'] ) ) && class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) {
 			$where_clauses[] = "related_order_id IS NOT NULL";
 		}
 
@@ -95,19 +97,24 @@ class WP_FlareMail_Logs_Table extends WP_List_Table {
 			$search = $wpdb->esc_like( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) );
 			$where_clauses[] = $wpdb->prepare( "(recipient LIKE %s OR subject LIKE %s OR error_message LIKE %s OR status LIKE %s)", '%' . $search . '%', '%' . $search . '%', '%' . $search . '%', '%' . $search . '%' );
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$where_sql = '';
 		if ( ! empty( $where_clauses ) ) {
 			$where_sql = " WHERE " . implode( " AND ", $where_clauses );
 		}
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- counting rows in the plugin's own custom table; name is $wpdb->prefix based and each $where_sql clause is prepared above.
 		$total_items = $wpdb->get_var("SELECT COUNT(*) FROM $table_name" . $where_sql);
 
 		$paged = $this->get_pagenum();
 		$offset = ( $paged - 1 ) * $per_page;
 
-		// Safe interpolation since $orderby and $order are strictly whitelisted and validated
+		// Safe interpolation: $table_name is $wpdb->prefix based, each $where_sql clause is prepared above,
+		// and $orderby / $order are strictly whitelisted against fixed values.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$this->items = $wpdb->get_results( $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			"SELECT * FROM $table_name" . $where_sql . " ORDER BY $orderby $order LIMIT %d OFFSET %d",
 			$per_page, $offset
 		), ARRAY_A );
@@ -127,19 +134,21 @@ if ( defined( 'WPFLAREMAIL_PRO_DIR' ) ) {
 }
 
 if ( class_exists( 'WP_FlareMail_Pro_GraphQL_Logs_Table' ) ) {
-	$logs_table = new WP_FlareMail_Pro_GraphQL_Logs_Table();
+	$wpflaremail_logs_table = new WP_FlareMail_Pro_GraphQL_Logs_Table();
 } else {
-	$logs_table = new WP_FlareMail_Logs_Table();
+	$wpflaremail_logs_table = new WP_FlareMail_Logs_Table();
 }
-$logs_table->prepare_items();
+$wpflaremail_logs_table->prepare_items();
 
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing check for the AJAX search response.
 if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && $_REQUEST['action'] === 'wpflaremail_search_logs' ) {
-	$logs_table->display();
+	$wpflaremail_logs_table->display();
 	wp_die();
 }
 ?>
 <?php
-$current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only menu page slug used for tab highlighting.
+$wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
 ?>
 <div class="wrap wpflaremail-admin">
 	<style>
@@ -361,11 +370,11 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 			</div>
 
 			<nav class="wpf-tabs">
-				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
-				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
+				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
-				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
-				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
+				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
+				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
 				<?php endif; ?>
 			</nav>
 		</div>
@@ -384,13 +393,14 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					</h2>
 					<?php
 					global $wpdb;
-					$log_count = $wpdb->get_var( "SELECT COUNT(*) FROM " . $wpdb->prefix . "wpflaremail_logs" );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- counting rows in the plugin's own custom table; name is $wpdb->prefix based.
+					$wpflaremail_log_count = $wpdb->get_var( "SELECT COUNT(*) FROM " . $wpdb->prefix . "wpflaremail_logs" );
 					?>
 					<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
 						<div>
 							<p style="margin-bottom: 4px; font-weight: 500;">
 								<?php esc_html_e( 'Recent transactional emails sent through WPFlareMail.', 'wpflaremail' ); ?>
-								<span style="background: #e2e8f0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 8px;"><?php echo intval( $log_count ); ?> / 100</span>
+								<span style="background: #e2e8f0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 8px;"><?php echo intval( $wpflaremail_log_count ); ?> / 100</span>
 							</p>
 							<p style="font-size: 13px; color: #64748b; margin: 0;">To prevent database bloat, we only save the last 100 logs. Export your logs or upgrade to Pro for extended retention.</p>
 						</div>
@@ -409,15 +419,17 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 						</div>
 					</div>
 					<form method="get" id="wpf-logs-form">
-						<input type="hidden" name="page" value="<?php echo isset($_REQUEST['page']) ? esc_attr(wp_unslash($_REQUEST['page'])) : ''; ?>" />
+						<?php // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only params echoed back into the search form. ?>
+						<input type="hidden" name="page" value="<?php echo isset($_REQUEST['page']) ? esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['page'] ) ) ) : ''; ?>" />
 						<?php if ( isset($_REQUEST['view']) ) : ?>
-							<input type="hidden" name="view" value="<?php echo esc_attr(wp_unslash($_REQUEST['view'])); ?>" />
+							<input type="hidden" name="view" value="<?php echo esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['view'] ) ) ); ?>" />
 						<?php endif; ?>
+						<?php // phpcs:enable WordPress.Security.NonceVerification.Recommended ?>
 						<div style="margin-bottom: 12px;">
-							<?php $logs_table->search_box( __( 'Search Logs', 'wpflaremail' ), 'wpflaremail-logs-search' ); ?>
+							<?php $wpflaremail_logs_table->search_box( __( 'Search Logs', 'wpflaremail' ), 'wpflaremail-logs-search' ); ?>
 						</div>
 						<div id="wpf-logs-table-wrapper">
-							<?php $logs_table->display(); ?>
+							<?php $wpflaremail_logs_table->display(); ?>
 						</div>
 					</form>
 				</div>
@@ -480,7 +492,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 
 <script>
 	var wpfRestUrl = '<?php echo esc_url_raw( untrailingslashit( rest_url( "wpflaremail/v1" ) ) ); ?>';
-	var wpfRestNonce = '<?php echo wp_create_nonce( "wp_rest" ); ?>';
+	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">
 document.addEventListener('DOMContentLoaded', function() {

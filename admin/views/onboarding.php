@@ -2,10 +2,9 @@
 if ( ! defined( 'WPINC' ) ) {
 	die;
 }
-$admin_email = get_option('admin_email');
-$site_domain = wp_parse_url( home_url(), PHP_URL_HOST );
-if ( strpos( $site_domain, 'www.' ) === 0 ) {
-	$site_domain = substr( $site_domain, 4 );
+$wpflaremail_site_domain = wp_parse_url( home_url(), PHP_URL_HOST );
+if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
+	$wpflaremail_site_domain = substr( $wpflaremail_site_domain, 4 );
 }
 ?>
 <div class="wrap wpflaremail-admin wpflaremail-onboarding" style="display:flex; gap: 30px; margin-top:20px;">
@@ -30,22 +29,9 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 		
 		.wt-btn-primary { background: linear-gradient(135deg, #005891 0%, #2271b1 100%); color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-block; margin-top: 25px; text-decoration: none; transition: transform 0.2s;}
 		.wt-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(0, 88, 145, 0.2); }
-		.wt-btn-subscribe { background: #fd9000; color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-block; margin-top: 25px; transition: transform 0.2s;}
-		.wt-btn-subscribe:hover { transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(253, 144, 0, 0.3); }
-		.wt-btn-secondary { background: transparent; color: #64748b; border: 1px solid rgba(193, 199, 210, 0.5); padding: 12px 24px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-block; margin-top: 25px; margin-left: 10px; text-decoration: none;}
-		.wt-btn-secondary:hover { background: #f1f5f9; }
-		
-		.wt-progress { display: flex; margin-bottom: 30px; gap: 10px; }
-		.wt-dot { width: 12px; height: 12px; border-radius: 50%; background: #e5eeff; }
-		.wt-dot.active { background: #005891; }
 	</style>
 
 	<div class="wpflaremail-col-main">
-		<div class="wt-progress">
-			<div class="wt-dot active" id="dot-1"></div>
-			<div class="wt-dot" id="dot-2"></div>
-		</div>
-
 		<!-- STEP 1: CREDENTIALS -->
 		<div id="step-1" class="wpflaremail-step active">
 			<div style="display: flex; align-items: center; margin-bottom: 20px; gap: 15px;">
@@ -57,7 +43,7 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Service linked securely so you can bypass unreliable servers.</p>
 			
 			<label class="wt-label">Sender Domain</label>
-			<input type="text" id="ob_domain" class="wt-input" value="<?php echo esc_attr( $site_domain ); ?>" placeholder="example.com" />
+			<input type="text" id="ob_domain" class="wt-input" value="<?php echo esc_attr( $wpflaremail_site_domain ); ?>" placeholder="example.com" />
 			<p class="description">The domain configured in Cloudflare Email Service.</p>
 
 			<label class="wt-label">Cloudflare Account ID</label>
@@ -68,24 +54,9 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 			<input type="text" id="ob_token" class="wt-input" placeholder="vGox_bXYZ..." />
 			<p class="description">Needs 'Account > Email Sending' Edit permissions.</p>
 
-			<button id="btn_save_creds" class="wt-btn-primary">Save Credentials & Continue &rarr;</button>
+			<button id="btn_save_creds" class="wt-btn-primary">Save Credentials & Finish &rarr;</button>
 			<span id="creds_spinner" class="spinner" style="float:none; margin-top:30px;"></span>
 			<p id="creds_error" style="color:red; display:none;"></p>
-		</div>
-
-		<!-- STEP 2: SUBSCRIBE -->
-		<div id="step-2" class="wpflaremail-step">
-			<h1 style="margin:0 0 10px 0; font-size: 24px;">Credentials Locked In! 🔒</h1>
-			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Before you send your first test email, would you like to receive important security updates and product announcements from the WPFlareMail team?</p>
-			
-			<label class="wt-label">Your Email</label>
-			<input type="email" id="ob_email" class="wt-input" value="<?php echo esc_attr( $admin_email ); ?>" />
-			
-			<div>
-				<button id="btn_subscribe" class="wt-btn-subscribe">Subscribe & Finish</button>
-				<button id="btn_skip" class="wt-btn-secondary">Skip</button>
-				<span id="sub_spinner" class="spinner" style="float:none; margin-top:30px;"></span>
-			</div>
 		</div>
 
 	</div>
@@ -122,13 +93,11 @@ if ( strpos( $site_domain, 'www.' ) === 0 ) {
 
 <script>
 	var wpfRestUrl = '<?php echo esc_url_raw( rest_url( "wpflaremail/v1" ) ); ?>';
-	var wpfRestNonce = '<?php echo wp_create_nonce( "wp_rest" ); ?>';
+	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">
 jQuery(document).ready(function($) {
 	var $btn = $('#btn_save_creds');
-	var $nav1 = $('#dot-1');
-	var $nav2 = $('#dot-2');
 
 	$('#btn_save_creds').click(function() {
 		var domain = $('#ob_domain').val();
@@ -155,55 +124,21 @@ jQuery(document).ready(function($) {
 			success: function(resp) {
 				if (resp && resp.success) {
 					$btn.text('Saved!');
-					setTimeout(function() {
-						$('#step-1').removeClass('active').hide();
-						$('#step-2').addClass('active').show();
-						$nav1.removeClass('active');
-						$nav2.addClass('active');
-					}, 1000);
+					setTimeout(finishOnboarding, 800);
 				} else {
 					alert('Failed to save configuration.');
-					$btn.prop('disabled', false).text('Save Credentials & Continue →');
+					$btn.prop('disabled', false).text('Save Credentials & Finish →');
 				}
 			},
 			error: function() {
 				alert('Connection error.');
-				$btn.prop('disabled', false).text('Save Credentials & Continue →');
+				$btn.prop('disabled', false).text('Save Credentials & Finish →');
 			}
 		});
 	});
 
 	function finishOnboarding() {
-		window.location.href = '<?php echo admin_url("admin.php?page=wpflaremail-settings"); ?>';
+		window.location.href = '<?php echo esc_url_raw( admin_url( "admin.php?page=wpflaremail-settings" ) ); ?>';
 	}
-
-	$('#btn_skip').click(function() {
-		finishOnboarding();
-	});
-
-	$('#btn_subscribe').click(function() {
-		var email = $('#subscribe_email').val();
-		var $subBtn = $('#btn_subscribe');
-		if (!email) {
-			alert('Please enter an email address.');
-			return;
-		}
-
-		$subBtn.prop('disabled', true).text('Subscribing...');
-		$.ajax({
-			url: wpfRestUrl + '/subscribe',
-			method: 'POST',
-			beforeSend: function ( xhr ) {
-				xhr.setRequestHeader( 'X-WP-Nonce', wpfRestNonce );
-			},
-			data: { email: email },
-			success: function() {
-				finishOnboarding();
-			},
-			error: function() {
-				finishOnboarding();
-			}
-		});
-	});
 });
 </script>

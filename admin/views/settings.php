@@ -4,7 +4,8 @@ if ( ! defined( 'WPINC' ) ) {
 }
 ?>
 <?php
-$current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only menu page slug used for tab highlighting.
+$wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
 ?>
 <div class="wrap wpflaremail-admin">
 	<?php settings_errors(); ?>
@@ -226,11 +227,11 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 			</div>
 
 			<nav class="wpf-tabs">
-				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
-				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
+				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
-				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
-				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
+				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
+				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
 				<?php endif; ?>
 			</nav>
 		</div>
@@ -254,11 +255,11 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 					<form id="wpf-license-form">
 						<?php do_settings_sections( 'wpflaremail-license-settings' ); ?>
 						<?php
-							$manager = new WP_FlareMail_License_Manager();
-							$is_active = $manager->is_valid();
+							$wpflaremail_license_manager = new WP_FlareMail_License_Manager();
+							$wpflaremail_license_active = $wpflaremail_license_manager->is_valid();
 						?>
 						<div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
-							<?php if ( $is_active ) : ?>
+							<?php if ( $wpflaremail_license_active ) : ?>
 								<button type="button" id="wpf_revoke_license" class="button button-secondary" style="color:#d63638; border-color:#d63638;"><?php esc_html_e( 'Revoke License', 'wpflaremail' ); ?></button>
 							<?php else : ?>
 								<button type="button" id="wpf_activate_license" class="button button-primary" style="background:#10b981 !important;"><?php esc_html_e( 'Save & Activate', 'wpflaremail' ); ?></button>
@@ -272,7 +273,7 @@ $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET[
 
 <script>
 	var wpfRestUrl = '<?php echo esc_url_raw( untrailingslashit( rest_url( "wpflaremail/v1" ) ) ); ?>';
-	var wpfRestNonce = '<?php echo wp_create_nonce( "wp_rest" ); ?>';
+	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">
 				jQuery(document).ready(function($) {

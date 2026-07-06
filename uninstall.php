@@ -20,12 +20,13 @@ function wpflaremail_uninstall_site_data( $prefix ) {
 
 	// Drop the log table
 	$table_name = $prefix . 'wpflaremail_logs';
-	$wpdb->query( "DROP TABLE IF EXISTS " . $table_name ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	$wpdb->query( "DROP TABLE IF EXISTS " . $table_name ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, PluginCheck.Security.DirectDB.UnescapedDBParameter -- removing the plugin's own custom table on uninstall; name is $wpdb->prefix based.
 
 	// Delete plugin options
 	delete_option( 'wpflaremail_settings_options' );
 	delete_option( 'wpflaremail_do_activation_redirect' );
 	delete_option( 'wpflaremail_subscribed_email' );
+	delete_option( 'wpflaremail_encryption_fallback_key' );
 }
 
 if ( is_multisite() ) {
@@ -34,15 +35,16 @@ if ( is_multisite() ) {
 	// Delete network option
 	delete_site_option( 'wpflaremail_network_options' );
 
-	$blog_ids = $wpdb->get_col( "SELECT blog_id FROM {$wpdb->blogs}" );
-	$original_blog_id = get_current_blog_id();
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one-time enumeration of sites during uninstall.
+	$wpflaremail_blog_ids = $wpdb->get_col( "SELECT blog_id FROM {$wpdb->blogs}" );
+	$wpflaremail_original_blog_id = get_current_blog_id();
 
-	foreach ( $blog_ids as $blog_id ) {
-		switch_to_blog( $blog_id );
+	foreach ( $wpflaremail_blog_ids as $wpflaremail_blog_id ) {
+		switch_to_blog( $wpflaremail_blog_id );
 		wpflaremail_uninstall_site_data( $wpdb->prefix );
 	}
 
-	switch_to_blog( $original_blog_id );
+	switch_to_blog( $wpflaremail_original_blog_id );
 } else {
 	global $wpdb;
 	wpflaremail_uninstall_site_data( $wpdb->prefix );
