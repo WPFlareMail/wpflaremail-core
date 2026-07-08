@@ -4,7 +4,7 @@ Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,9 +25,12 @@ No data is sent to our servers. By using this plugin, you agree to [Cloudflare's
 
 ### Features
 * **Zero Overhead:** No heavy, bloated libraries. The plugin hooks directly into `pre_wp_mail` for instantaneous delivery.
-* **Email Logging:** A beautiful, native WordPress interface safely logs all sent emails and any Cloudflare API connectivity errors without bloating your main options tables.
+* **Email Logging:** A beautiful, native WordPress interface safely logs all sent emails and any Cloudflare API connectivity errors without bloating your main options tables. The most recent 100 entries are kept by default; developers can raise, lower, or disable the limit with the `wpflaremail_log_retention_limit` filter.
 * **Test Utility:** Quickly test your Cloudflare API tokens directly from the settings page.
 * **100% Native:** Uses Core WordPress HTTP APIs to ensure maximum compatibility and speed.
+
+### Independence
+WPFlareMail is an independent project by Six Foot 3. It is not affiliated with, endorsed by, or sponsored by Automattic Inc., the WordPress Foundation, or Cloudflare, Inc. Cloudflare is a registered trademark of Cloudflare, Inc., used here only to describe the service this plugin integrates with.
 
 == Installation ==
 
@@ -50,12 +53,20 @@ Your Account ID is located on the right-hand sidebar of your Cloudflare Dashboar
 = Does this bypass other SMTP plugins? =
 Yes. WPFlareMail intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
 
+= How many emails are kept in the log? =
+The most recent 100 by default, to keep your database lean. Add the `wpflaremail_log_retention_limit` filter to change the limit, or return 0 from it to keep every entry. The Export CSV button downloads a permanent copy at any time.
+
 == Screenshots ==
 
 1. The clean, native Cloudflare Email settings screen.
 2. The detailed transactional email log table.
 
 == Changelog ==
+
+= 1.1.1 =
+* The email log retention limit is now filterable via wpflaremail_log_retention_limit (return 0 to disable pruning) and is no longer described as a paid upgrade.
+* URLs printed into inline JavaScript are now output with wp_json_encode for context-correct escaping.
+* Added an independence statement to the readme.
 
 = 1.1.0 =
 * Added a WordPress dashboard widget showing the most recent outbound emails.

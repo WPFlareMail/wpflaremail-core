@@ -272,7 +272,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 				<?php endif; ?>
 
 <script>
-	var wpfRestUrl = '<?php echo esc_url_raw( untrailingslashit( rest_url( "wpflaremail/v1" ) ) ); ?>';
+	var wpfRestUrl = <?php echo wp_json_encode( untrailingslashit( rest_url( 'wpflaremail/v1' ) ) ); ?>;
 	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">

@@ -45,7 +45,8 @@ jobs:
             --exclude '.phpunit.result.cache' \
             --exclude 'phpunit.xml' \
             --exclude 'tests' \
-            --exclude 'RELEASING.md'
+            --exclude 'RELEASING.md' \
+            --exclude 'plugin-feedback.md'
             
           echo "Zipping the directory..."
           cd release-build

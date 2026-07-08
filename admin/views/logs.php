@@ -400,9 +400,19 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 						<div>
 							<p style="margin-bottom: 4px; font-weight: 500;">
 								<?php esc_html_e( 'Recent transactional emails sent through WPFlareMail.', 'wpflaremail' ); ?>
-								<span style="background: #e2e8f0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 8px;"><?php echo intval( $wpflaremail_log_count ); ?> / 100</span>
+								<span style="background: #e2e8f0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 8px;"><?php echo intval( $wpflaremail_log_count ); ?><?php $wpflaremail_retention = WP_FlareMail_Logger::get_retention_limit(); if ( $wpflaremail_retention > 0 ) { echo ' / ' . intval( $wpflaremail_retention ); } ?></span>
 							</p>
-							<p style="font-size: 13px; color: #64748b; margin: 0;">To prevent database bloat, we only save the last 100 logs. Export your logs or upgrade to Pro for extended retention.</p>
+							<p style="font-size: 13px; color: #64748b; margin: 0;"><?php
+							if ( $wpflaremail_retention > 0 ) {
+								printf(
+									/* translators: %d: number of log entries kept. */
+									esc_html__( 'To keep your database lean, the most recent %d emails are kept. Developers can change this with the wpflaremail_log_retention_limit filter. Use Export CSV to keep a permanent copy.', 'wpflaremail' ),
+									intval( $wpflaremail_retention )
+								);
+							} else {
+								esc_html_e( 'Log pruning is disabled; all emails are kept. Use Export CSV to keep a permanent copy.', 'wpflaremail' );
+							}
+							?></p>
 						</div>
 						<div style="display: flex; gap: 8px;">
 							<a href="?page=wpflaremail-logs" class="button button-secondary">Refresh Logs</a>
@@ -491,7 +501,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 </div>
 
 <script>
-	var wpfRestUrl = '<?php echo esc_url_raw( untrailingslashit( rest_url( "wpflaremail/v1" ) ) ); ?>';
+	var wpfRestUrl = <?php echo wp_json_encode( untrailingslashit( rest_url( 'wpflaremail/v1' ) ) ); ?>;
 	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">

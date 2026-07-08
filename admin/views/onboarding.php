@@ -92,7 +92,7 @@ if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
 </div>
 
 <script>
-	var wpfRestUrl = '<?php echo esc_url_raw( rest_url( "wpflaremail/v1" ) ); ?>';
+	var wpfRestUrl = <?php echo wp_json_encode( untrailingslashit( rest_url( 'wpflaremail/v1' ) ) ); ?>;
 	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">
@@ -138,7 +138,7 @@ jQuery(document).ready(function($) {
 	});
 
 	function finishOnboarding() {
-		window.location.href = '<?php echo esc_url_raw( admin_url( "admin.php?page=wpflaremail-settings" ) ); ?>';
+		window.location.href = <?php echo wp_json_encode( admin_url( 'admin.php?page=wpflaremail-settings' ) ); ?>;
 	}
 });
 </script>

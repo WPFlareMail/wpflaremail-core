@@ -3,7 +3,7 @@
  * Plugin Name: WPFlareMail
  * Plugin URI: https://wpflaremail.com
  * Description: Intercepts wp_mail() and routes transactional emails through REST APIs.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Six Foot 3
  * Author URI: https://sixfoot3.com
  * Requires at least: 6.0
@@ -21,7 +21,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 // Define plugin constants
-define( 'WPFLAREMAIL_VERSION', '1.1.0' );
+define( 'WPFLAREMAIL_VERSION', '1.1.1' );
 define( 'WPFLAREMAIL_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPFLAREMAIL_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 

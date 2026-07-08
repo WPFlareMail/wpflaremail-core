@@ -88,8 +88,20 @@ class WP_FlareMail_Logger {
 			)
 		);
 
-		// Basic free tier limitation: keep only last 100 logs.
+		// Prune old entries so the log table does not grow unbounded.
 		self::cleanup_logs();
+	}
+
+	/**
+	 * Returns the number of log entries to retain.
+	 *
+	 * Filter `wpflaremail_log_retention_limit` to change it; return 0 or a
+	 * negative number to disable pruning entirely.
+	 *
+	 * @return int
+	 */
+	public static function get_retention_limit() {
+		return (int) apply_filters( 'wpflaremail_log_retention_limit', 100 );
 	}
 
 	/**
@@ -99,9 +111,14 @@ class WP_FlareMail_Logger {
 		global $wpdb;
 		$table_name = self::get_table_name();
 
+		$retention = self::get_retention_limit();
+		if ( $retention < 1 ) {
+			return; // Pruning disabled via the wpflaremail_log_retention_limit filter.
+		}
+
 		$count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- counting rows in the plugin's own custom table; name is $wpdb->prefix based.
-		if ( $count > 100 ) {
-			$limit = $count - 100;
+		if ( $count > $retention ) {
+			$limit = $count - $retention;
 			// Delete oldest entries.
 			$wpdb->query( $wpdb->prepare( "DELETE FROM $table_name ORDER BY id ASC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- pruning the plugin's own custom table.
 		}

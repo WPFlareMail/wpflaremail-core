@@ -370,9 +370,15 @@ class WP_FlareMail_Settings {
 	public function local_logging_callback() {
 		$options = get_option( 'wpflaremail_settings_options' );
 		$is_enabled = ! isset( $options['enable_local_logging'] ) || '1' === $options['enable_local_logging']; // Default true
+		$retention = WP_FlareMail_Logger::get_retention_limit();
+		$label     = $retention > 0
+			/* translators: %d: number of log entries kept. */
+			? sprintf( __( 'Store the most recent %d emails in the local WordPress database.', 'wpflaremail' ), $retention )
+			: __( 'Store sent emails in the local WordPress database.', 'wpflaremail' );
 		printf(
-			'<label for="enable_local_logging"><input type="checkbox" id="enable_local_logging" name="wpflaremail_settings_options[enable_local_logging]" value="1" %s /> Store the last 100 emails in the local WordPress database.</label>',
-			checked( $is_enabled, true, false )
+			'<label for="enable_local_logging"><input type="checkbox" id="enable_local_logging" name="wpflaremail_settings_options[enable_local_logging]" value="1" %s /> %s</label>',
+			checked( $is_enabled, true, false ),
+			esc_html( $label )
 		);
 		echo '<p class="description">Recommended. Disable this only if you exclusively want to rely on Cloudflare GraphQL for logs.</p>';
 	}
