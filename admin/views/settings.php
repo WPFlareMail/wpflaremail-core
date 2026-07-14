@@ -221,7 +221,8 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 		<div class="wpf-header">
 			<div class="wpf-brand">
 				<h1 style="display:flex; align-items:center; margin:0;">
-					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg' ); ?>" style="height: 36px; width: auto;" alt="Flarepipe Email" />
+					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg?ver=' . FLAREPIPE_EMAIL_VERSION ); ?>" style="height: 36px; width: auto;" alt="Flarepipe" />
+					<span style="margin-left:8px; color:#025483; font-weight:700; font-size:26px; line-height:1; letter-spacing:-0.02em;">Email</span>
 					<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?>
 				</h1>
 			</div>

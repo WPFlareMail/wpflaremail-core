@@ -37,7 +37,8 @@ if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
 			<div style="display: flex; align-items: center; margin-bottom: 20px; gap: 15px;">
 				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px;">
 					Welcome to 
-					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg' ); ?>" style="height: 48px; width: auto; flex-shrink: 0; transform: translateY(4px);" alt="Flarepipe Email" />
+					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg?ver=' . FLAREPIPE_EMAIL_VERSION ); ?>" style="height: 48px; width: auto; flex-shrink: 0; transform: translateY(4px);" alt="Flarepipe" />
+					<span style="transform: translateY(4px);">Email</span>
 				</h1>
 			</div>
 			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Service linked securely so you can bypass unreliable servers.</p>
