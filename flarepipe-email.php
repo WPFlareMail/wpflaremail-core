@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Flarepipe Email for Cloudflare
  * Plugin URI: https://flarepipe.com/email
- * Description: Intercepts wp_mail() and routes WordPress transactional email through Cloudflare's Email API. The lightweight, SMTP-free alternative to SMTP plugins.
+ * Description: Intercepts wp_mail() and routes WordPress transactional email through Cloudflare's Email API. Fast, native, and no separate mail service.
  * Version: 1.1.1
  * Author: Six Foot 3
  * Author URI: https://sixfoot3.com

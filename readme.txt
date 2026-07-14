@@ -8,7 +8,7 @@ Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Send WordPress transactional email through Cloudflare's Email API. The lightweight, SMTP-free alternative to SMTP plugins for sites already on Cloudflare.
+Send WordPress transactional email through Cloudflare's Email API, straight from your own Cloudflare account. No separate mail service required.
 
 == Description ==
 
