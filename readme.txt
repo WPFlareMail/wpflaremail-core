@@ -1,5 +1,5 @@
 === Flarepipe Email for Cloudflare ===
-Contributors: tm3909, sixfoot3
+Contributors: tm3909, sixfoot3, flarepipe
 Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 6.0
 Tested up to: 7.0
