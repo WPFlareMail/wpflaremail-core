@@ -20,11 +20,53 @@ class Flarepipe_Email_Settings {
 	 * Constructor.
 	 */
 	public function __construct() {
+		add_action( 'admin_page_access_denied', array( $this, 'redirect_legacy_admin_slugs' ) );
 		add_action( 'admin_menu', array( $this, 'add_plugin_page' ), 10 );
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_post_wpflaremail_export_logs', array( $this, 'export_logs_csv' ) );
 		add_action( 'wp_dashboard_setup', array( $this, 'register_dashboard_widget' ) );
+	}
+
+	/**
+	 * Redirects the pre-rename admin page slugs to their flarepipe-email-* names.
+	 *
+	 * The Settings and Email Logs pages moved from wpflaremail-settings /
+	 * wpflaremail-logs to flarepipe-email-settings / flarepipe-email-logs. This
+	 * keeps existing bookmarks and any older Flarepipe Email Pro (which deep-links
+	 * the legacy slugs) working by 302-ing them to the new pages, preserving any
+	 * extra query args such as &migration=true.
+	 *
+	 * @return void
+	 */
+	public function redirect_legacy_admin_slugs() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only slug check that only issues a same-site redirect.
+		if ( empty( $_GET['page'] ) ) {
+			return;
+		}
+
+		$map = array(
+			'wpflaremail-settings' => 'flarepipe-email-settings',
+			'wpflaremail-logs'     => 'flarepipe-email-logs',
+		);
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$page = sanitize_text_field( wp_unslash( $_GET['page'] ) );
+		if ( ! isset( $map[ $page ] ) ) {
+			return;
+		}
+
+		$args = array();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		foreach ( wp_unslash( $_GET ) as $key => $value ) {
+			if ( is_scalar( $value ) ) {
+				$args[ sanitize_key( $key ) ] = sanitize_text_field( $value );
+			}
+		}
+		$args['page'] = $map[ $page ];
+
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+		exit;
 	}
 
 	public function register_dashboard_widget() {
@@ -45,7 +87,7 @@ class Flarepipe_Email_Settings {
 
 		if ( empty( $logs ) ) {
 			echo '<p>' . esc_html__( 'No emails logged yet. Once WordPress sends its first email through Cloudflare, it will show up here.', 'flarepipe-email' ) . '</p>';
-			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-settings' ) ) . '">' . esc_html__( 'Configure Flarepipe Email', 'flarepipe-email' ) . '</a></p>';
+			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=flarepipe-email-settings' ) ) . '">' . esc_html__( 'Configure Flarepipe Email', 'flarepipe-email' ) . '</a></p>';
 			return;
 		}
 
@@ -66,7 +108,7 @@ class Flarepipe_Email_Settings {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p style="margin-bottom:0;"><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-logs' ) ) . '">' . esc_html__( 'View all email logs', 'flarepipe-email' ) . ' &rarr;</a></p>';
+		echo '<p style="margin-bottom:0;"><a href="' . esc_url( admin_url( 'admin.php?page=flarepipe-email-logs' ) ) . '">' . esc_html__( 'View all email logs', 'flarepipe-email' ) . ' &rarr;</a></p>';
 	}
 
 	public function register_rest_routes() {
@@ -171,7 +213,7 @@ class Flarepipe_Email_Settings {
 			esc_html__( 'Flarepipe Email Settings', 'flarepipe-email' ), 
 			$menu_title, 
 			'manage_options', 
-			'wpflaremail-settings', 
+			'flarepipe-email-settings', 
 			array( $this, 'create_admin_page' ),
 			'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjMuMjkgMTY2LjE1IiBmaWxsPSJibGFjayI+PHBhdGggZD0iTTgwLjc2LDkyLjRzNTAuMjEtNTkuMzksNTEuMDUtNjAuMjMuOTItMS43OS4zNS0yLjM3LTEuNTktLjc2LTIuNjUuMDgtNjYuMzMsNTIuMDUtNjYuMzMsNTIuMDVsLTU4LjU1LTEyLjk4cy00LjAzLS42NS00LjU4LTQuMjQsMy4zNS01LjIyLDMuMzUtNS4yMkw5My4zMywyNC40OCwxNTYuMTguMjFzMi42OC0uOTEsNS4zMSwxLjA4LDEuNTksNi4wMiwxLjU5LDYuMDJsLTQwLjAzLDE0MC42NHMtLjk1LDQuNjUtNC41LDQuNjUtNS42Mi0zLjMzLTUuNjItMy4zM2wtMzIuMTctNTYuODZaIi8+PHBhdGggZD0iTTQ5LjY1LDE0NC41MmMtMTEuMDcsMTAuMTktMjQuMSwxNi44OC0zOS42MiwyMS42My40My0xNy41Nyw4LjAxLTMzLDE3Ljg0LTQ3LjM1LTYuMzQuOTctMTEuMTIsMi41LTE3LjM5LDQuNTYsNi43OS0yMi4wNSwyNS45My0zNS45OSw0Ny41NS0yOC4xOCw1LjI1LDEuOSwxMC42MSw0LjU3LDEzLjc1LDkuNDgsMTIuNzQsMTkuOTYsMy40Miw0NC40OS0xOC43LDU0LjI5bC45Ny0xNy4xOWMtMS4zLjE5LTIuNzMsMS4yMy00LjM5LDIuNzZaIi8+PC9zdmc+',
 			85
@@ -182,31 +224,31 @@ class Flarepipe_Email_Settings {
 		if ( ! $has_token || empty( $options['domain'] ) ) {
 			// Rename the default top-level duplicate submenu
 			add_submenu_page(
-				'wpflaremail-settings',
+				'flarepipe-email-settings',
 				esc_html__( 'Onboarding', 'flarepipe-email' ),
 				esc_html__( 'Onboarding', 'flarepipe-email' ),
 				'manage_options',
-				'wpflaremail-settings',
+				'flarepipe-email-settings',
 				array( $this, 'create_admin_page' )
 			);
 			return; // Stop rendering the rest of the submenus
 		}
 
 		add_submenu_page(
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			esc_html__( 'Settings', 'flarepipe-email' ),
 			esc_html__( 'Settings', 'flarepipe-email' ),
 			'manage_options',
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			array( $this, 'create_admin_page' )
 		);
 
 		add_submenu_page(
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			esc_html__( 'Email Logs', 'flarepipe-email' ),
 			esc_html__( 'Email Logs', 'flarepipe-email' ),
 			'manage_options',
-			'wpflaremail-logs',
+			'flarepipe-email-logs',
 			array( $this, 'create_logs_page' )
 		);
 
@@ -236,14 +278,14 @@ class Flarepipe_Email_Settings {
 			'wpflaremail_setting_section',
 			esc_html__( 'API Configuration', 'flarepipe-email' ),
 			array( $this, 'section_info' ),
-			'wpflaremail-settings'
+			'flarepipe-email-settings'
 		);
 
 		add_settings_field(
 			'api_token',
 			esc_html__( 'Cloudflare API Token', 'flarepipe-email' ),
 			array( $this, 'api_token_callback' ),
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			'wpflaremail_setting_section'
 		);
 
@@ -251,7 +293,7 @@ class Flarepipe_Email_Settings {
 			'account_id',
 			esc_html__( 'Cloudflare Account ID', 'flarepipe-email' ),
 			array( $this, 'account_id_callback' ),
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			'wpflaremail_setting_section'
 		);
 
@@ -259,7 +301,7 @@ class Flarepipe_Email_Settings {
 			'domain',
 			esc_html__( 'Domain Name', 'flarepipe-email' ),
 			array( $this, 'domain_callback' ),
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			'wpflaremail_setting_section'
 		);
 
@@ -267,7 +309,7 @@ class Flarepipe_Email_Settings {
 			'enable_local_logging',
 			esc_html__( 'Enable Local Logging', 'flarepipe-email' ),
 			array( $this, 'local_logging_callback' ),
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			'wpflaremail_setting_section'
 		);
 
@@ -275,7 +317,7 @@ class Flarepipe_Email_Settings {
 			'from_email',
 			esc_html__( 'Force From Email', 'flarepipe-email' ),
 			array( $this, 'from_email_callback' ),
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			'wpflaremail_setting_section'
 		);
 
@@ -283,7 +325,7 @@ class Flarepipe_Email_Settings {
 			'from_name',
 			esc_html__( 'Force From Name', 'flarepipe-email' ),
 			array( $this, 'from_name_callback' ),
-			'wpflaremail-settings',
+			'flarepipe-email-settings',
 			'wpflaremail_setting_section'
 		);
 	}

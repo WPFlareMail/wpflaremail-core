@@ -7,7 +7,7 @@ if ( isset( $_POST['action'] ) && $_POST['action'] === 'wpflaremail_clear_logs' 
 	global $wpdb;
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- emptying the plugin's own custom log table; name is $wpdb->prefix based.
 	$wpdb->query( "TRUNCATE TABLE " . $wpdb->prefix . "wpflaremail_logs" );
-	wp_safe_redirect( admin_url( 'admin.php?page=wpflaremail-logs' ) );
+	wp_safe_redirect( admin_url( 'admin.php?page=flarepipe-email-logs' ) );
 	exit;
 }
 
@@ -148,7 +148,7 @@ if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && $_REQUEST['action'] === 
 ?>
 <?php
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only menu page slug used for tab highlighting.
-$wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
+$wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'flarepipe-email-settings';
 ?>
 <div class="wrap wpflaremail-admin">
 	<style>
@@ -371,8 +371,8 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 			</div>
 
 			<nav class="wpf-tabs">
-				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
-				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<a href="?page=flarepipe-email-settings" class="wpf-tab <?php echo $wpflaremail_current_page === 'flarepipe-email-settings' ? 'active' : ''; ?>">Settings</a>
+				<a href="?page=flarepipe-email-logs" class="wpf-tab <?php echo $wpflaremail_current_page === 'flarepipe-email-logs' ? 'active' : ''; ?>">Email Logs</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
 				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
 				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
@@ -387,8 +387,8 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 						<?php esc_html_e( 'Transactional Email Logs', 'flarepipe-email' ); ?>
 						<?php if ( class_exists( 'WP_FlareMail_Pro_WooCommerce' ) ) : ?>
 							<span style="font-size:14px; font-weight:normal; margin-left:16px;">
-								<a href="?page=wpflaremail-logs" style="<?php echo empty($_GET['view']) ? 'font-weight:bold;color:#025483;text-decoration:none;' : 'color:#64748b;text-decoration:none;'; ?>">All</a> | 
-								<a href="?page=wpflaremail-logs&view=woo" style="<?php echo (isset($_GET['view']) && $_GET['view']==='woo') ? 'font-weight:bold;color:#025483;text-decoration:none;' : 'color:#64748b;text-decoration:none;'; ?>">WooCommerce Orders</a>
+								<a href="?page=flarepipe-email-logs" style="<?php echo empty($_GET['view']) ? 'font-weight:bold;color:#025483;text-decoration:none;' : 'color:#64748b;text-decoration:none;'; ?>">All</a> | 
+								<a href="?page=flarepipe-email-logs&view=woo" style="<?php echo (isset($_GET['view']) && $_GET['view']==='woo') ? 'font-weight:bold;color:#025483;text-decoration:none;' : 'color:#64748b;text-decoration:none;'; ?>">WooCommerce Orders</a>
 							</span>
 						<?php endif; ?>
 					</h2>
@@ -407,7 +407,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 							if ( $wpflaremail_retention > 0 ) {
 								printf(
 									/* translators: %d: number of log entries kept. */
-									esc_html__( 'To keep your database lean, the most recent %d emails are kept. Developers can change this with the wpflaremail_log_retention_limit filter. Use Export CSV to keep a permanent copy.', 'flarepipe-email' ),
+									esc_html__( 'To keep your database lean, the most recent %d emails are kept. Developers can change this with the flarepipe_email_log_retention_limit filter. Use Export CSV to keep a permanent copy.', 'flarepipe-email' ),
 									intval( $wpflaremail_retention )
 								);
 							} else {
@@ -416,7 +416,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 							?></p>
 						</div>
 						<div style="display: flex; gap: 8px;">
-							<a href="?page=wpflaremail-logs" class="button button-secondary">Refresh Logs</a>
+							<a href="?page=flarepipe-email-logs" class="button button-secondary">Refresh Logs</a>
 							<form method="post" action="<?php echo esc_url( admin_url('admin-post.php') ); ?>">
 								<input type="hidden" name="action" value="wpflaremail_export_logs">
 								<?php wp_nonce_field( 'wpflaremail_export_logs' ); ?>
@@ -437,7 +437,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 						<?php endif; ?>
 						<?php // phpcs:enable WordPress.Security.NonceVerification.Recommended ?>
 						<div style="margin-bottom: 12px;">
-							<?php $wpflaremail_logs_table->search_box( __( 'Search Logs', 'flarepipe-email' ), 'wpflaremail-logs-search' ); ?>
+							<?php $wpflaremail_logs_table->search_box( __( 'Search Logs', 'flarepipe-email' ), 'flarepipe-email-logs-search' ); ?>
 						</div>
 						<div id="wpf-logs-table-wrapper">
 							<?php $wpflaremail_logs_table->display(); ?>
@@ -589,7 +589,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	}
 
 	// AJAX Search Setup
-	var searchInput = document.getElementById('wpflaremail-logs-search-search-input');
+	var searchInput = document.getElementById('flarepipe-email-logs-search-search-input');
 	var searchBtn = document.getElementById('search-submit');
 	var searchTimer;
 

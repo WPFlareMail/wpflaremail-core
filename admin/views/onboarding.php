@@ -139,7 +139,7 @@ jQuery(document).ready(function($) {
 	});
 
 	function finishOnboarding() {
-		window.location.href = <?php echo wp_json_encode( admin_url( 'admin.php?page=wpflaremail-settings' ) ); ?>;
+		window.location.href = <?php echo wp_json_encode( admin_url( 'admin.php?page=flarepipe-email-settings' ) ); ?>;
 	}
 });
 </script>

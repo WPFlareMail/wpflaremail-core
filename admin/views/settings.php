@@ -5,7 +5,7 @@ if ( ! defined( 'WPINC' ) ) {
 ?>
 <?php
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only menu page slug used for tab highlighting.
-$wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'wpflaremail-settings';
+$wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'flarepipe-email-settings';
 ?>
 <div class="wrap wpflaremail-admin">
 	<?php settings_errors(); ?>
@@ -228,8 +228,8 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 			</div>
 
 			<nav class="wpf-tabs">
-				<a href="?page=wpflaremail-settings" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-settings' ? 'active' : ''; ?>">Settings</a>
-				<a href="?page=wpflaremail-logs" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-logs' ? 'active' : ''; ?>">Email Logs</a>
+				<a href="?page=flarepipe-email-settings" class="wpf-tab <?php echo $wpflaremail_current_page === 'flarepipe-email-settings' ? 'active' : ''; ?>">Settings</a>
+				<a href="?page=flarepipe-email-logs" class="wpf-tab <?php echo $wpflaremail_current_page === 'flarepipe-email-logs' ? 'active' : ''; ?>">Email Logs</a>
 				<?php if ( class_exists( 'WP_FlareMail_Pro_Analytics' ) ) : ?>
 				<a href="?page=wpflaremail-pro-dashboard" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-dashboard' ? 'active' : ''; ?>">Deliverability</a>
 				<a href="?page=wpflaremail-pro-routing" class="wpf-tab <?php echo $wpflaremail_current_page === 'wpflaremail-pro-routing' ? 'active' : ''; ?>">Routing Rules</a>
@@ -243,7 +243,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 					<form method="post" action="options.php">
 						<?php
 						settings_fields( 'wpflaremail_option_group' );
-						do_settings_sections( 'wpflaremail-settings' );
+						do_settings_sections( 'flarepipe-email-settings' );
 						submit_button( __( 'Save API Credentials', 'flarepipe-email' ), 'primary' );
 						?>
 					</form>

@@ -59,8 +59,8 @@ function flarepipe_email_redirect() {
 		delete_option( 'flarepipe_email_do_activation_redirect' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check to skip the redirect during bulk activation.
 		if ( ! isset( $_GET['activate-multi'] ) && is_admin() ) {
-			// Admin page slug stays wpflaremail-settings: Pro deep-links it and registers submenus under it.
-			wp_safe_redirect( admin_url( 'admin.php?page=wpflaremail-settings' ) );
+			// The legacy wpflaremail-settings slug 301s here via redirect_legacy_admin_slugs().
+			wp_safe_redirect( admin_url( 'admin.php?page=flarepipe-email-settings' ) );
 			exit;
 		}
 	}
