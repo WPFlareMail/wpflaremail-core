@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Settings page handling for WPFlareMail.
+ * Settings page handling for Flarepipe Email.
  *
- * @package WP_FlareMail
+ * @package Flarepipe_Email
  */
 
 // If this file is called directly, abort.
@@ -12,9 +12,9 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Class WP_FlareMail_Settings
+ * Class Flarepipe_Email_Settings
  */
-class WP_FlareMail_Settings {
+class Flarepipe_Email_Settings {
 
 	/**
 	 * Constructor.
@@ -33,27 +33,27 @@ class WP_FlareMail_Settings {
 		}
 		wp_add_dashboard_widget(
 			'wpflaremail_recent_emails',
-			esc_html__( 'WPFlareMail: Recent Emails', 'wpflaremail' ),
+			esc_html__( 'Flarepipe Email: Recent Emails', 'flarepipe-email' ),
 			array( $this, 'render_dashboard_widget' )
 		);
 	}
 
 	public function render_dashboard_widget() {
 		global $wpdb;
-		$table_name = WP_FlareMail_Logger::get_table_name();
+		$table_name = Flarepipe_Email_Logger::get_table_name();
 		$logs = $wpdb->get_results( "SELECT time_sent, recipient, subject, status FROM `$table_name` ORDER BY id DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- reading the plugin's own custom log table; name is $wpdb->prefix based.
 
 		if ( empty( $logs ) ) {
-			echo '<p>' . esc_html__( 'No emails logged yet. Once WordPress sends its first email through Cloudflare, it will show up here.', 'wpflaremail' ) . '</p>';
-			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-settings' ) ) . '">' . esc_html__( 'Configure WPFlareMail', 'wpflaremail' ) . '</a></p>';
+			echo '<p>' . esc_html__( 'No emails logged yet. Once WordPress sends its first email through Cloudflare, it will show up here.', 'flarepipe-email' ) . '</p>';
+			echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-settings' ) ) . '">' . esc_html__( 'Configure Flarepipe Email', 'flarepipe-email' ) . '</a></p>';
 			return;
 		}
 
 		echo '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
 		echo '<thead><tr>';
-		echo '<th style="text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Recipient', 'wpflaremail' ) . '</th>';
-		echo '<th style="text-align:left;padding:4px 8px;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Sent', 'wpflaremail' ) . '</th>';
-		echo '<th style="text-align:right;padding:4px 0 4px 8px;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Status', 'wpflaremail' ) . '</th>';
+		echo '<th style="text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Recipient', 'flarepipe-email' ) . '</th>';
+		echo '<th style="text-align:left;padding:4px 8px;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Sent', 'flarepipe-email' ) . '</th>';
+		echo '<th style="text-align:right;padding:4px 0 4px 8px;border-bottom:1px solid #e2e8f0;">' . esc_html__( 'Status', 'flarepipe-email' ) . '</th>';
 		echo '</tr></thead><tbody>';
 		foreach ( $logs as $log ) {
 			$is_sent = ( 'sent' === $log['status'] );
@@ -66,7 +66,7 @@ class WP_FlareMail_Settings {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p style="margin-bottom:0;"><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-logs' ) ) . '">' . esc_html__( 'View all email logs', 'wpflaremail' ) . ' &rarr;</a></p>';
+		echo '<p style="margin-bottom:0;"><a href="' . esc_url( admin_url( 'admin.php?page=wpflaremail-logs' ) ) . '">' . esc_html__( 'View all email logs', 'flarepipe-email' ) . ' &rarr;</a></p>';
 	}
 
 	public function register_rest_routes() {
@@ -97,14 +97,16 @@ class WP_FlareMail_Settings {
 		$opts['domain'] = sanitize_text_field( $request->get_param('domain') );
 
 		// Credentials managed via wp-config.php constants are never written to the database.
-		if ( ! ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) ) {
+		$account_id_from_constant = ( defined( 'FLAREPIPE_CF_ACCOUNT_ID' ) && FLAREPIPE_CF_ACCOUNT_ID )
+			|| ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID );
+		if ( ! $account_id_from_constant ) {
 			$opts['account_id'] = sanitize_text_field( $request->get_param('account_id') );
 		}
 
-		if ( ! wpflaremail_get_token_constant() ) {
+		if ( ! flarepipe_email_get_token_constant() ) {
 			$posted_token = sanitize_text_field( $request->get_param('api_token') );
 			if ( '***************' !== $posted_token && '' !== $posted_token ) {
-				$opts['api_token'] = wpflaremail_encrypt( $posted_token );
+				$opts['api_token'] = flarepipe_email_encrypt( $posted_token );
 			}
 		}
 
@@ -115,7 +117,7 @@ class WP_FlareMail_Settings {
 	public function export_logs_csv() {
 		check_admin_referer( 'wpflaremail_export_logs' );
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'wpflaremail' ) );
+			wp_die( esc_html__( 'Permission denied.', 'flarepipe-email' ) );
 		}
 
 		global $wpdb;
@@ -160,13 +162,13 @@ class WP_FlareMail_Settings {
 	}
 
 	public function add_plugin_page() {
-		$menu_title = esc_html__( 'WPFlareMail', 'wpflaremail' );
+		$menu_title = esc_html__( 'Flarepipe Email', 'flarepipe-email' );
 		if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) {
 			$menu_title .= ' <span style="background:#fb9002;color:#fff;font-size:9px;padding:2px 4px;border-radius:3px;vertical-align:middle;margin-left:4px;font-weight:600;">PRO</span>';
 		}
 
 		add_menu_page(
-			esc_html__( 'WPFlareMail Settings', 'wpflaremail' ), 
+			esc_html__( 'Flarepipe Email Settings', 'flarepipe-email' ), 
 			$menu_title, 
 			'manage_options', 
 			'wpflaremail-settings', 
@@ -176,13 +178,13 @@ class WP_FlareMail_Settings {
 		);
 
 		$options = get_option( 'wpflaremail_settings_options' );
-		$has_token = ! empty( $options['api_token'] ) || wpflaremail_get_token_constant();
+		$has_token = ! empty( $options['api_token'] ) || flarepipe_email_get_token_constant();
 		if ( ! $has_token || empty( $options['domain'] ) ) {
 			// Rename the default top-level duplicate submenu
 			add_submenu_page(
 				'wpflaremail-settings',
-				esc_html__( 'Onboarding', 'wpflaremail' ),
-				esc_html__( 'Onboarding', 'wpflaremail' ),
+				esc_html__( 'Onboarding', 'flarepipe-email' ),
+				esc_html__( 'Onboarding', 'flarepipe-email' ),
 				'manage_options',
 				'wpflaremail-settings',
 				array( $this, 'create_admin_page' )
@@ -192,8 +194,8 @@ class WP_FlareMail_Settings {
 
 		add_submenu_page(
 			'wpflaremail-settings',
-			esc_html__( 'Settings', 'wpflaremail' ),
-			esc_html__( 'Settings', 'wpflaremail' ),
+			esc_html__( 'Settings', 'flarepipe-email' ),
+			esc_html__( 'Settings', 'flarepipe-email' ),
 			'manage_options',
 			'wpflaremail-settings',
 			array( $this, 'create_admin_page' )
@@ -201,8 +203,8 @@ class WP_FlareMail_Settings {
 
 		add_submenu_page(
 			'wpflaremail-settings',
-			esc_html__( 'Email Logs', 'wpflaremail' ),
-			esc_html__( 'Email Logs', 'wpflaremail' ),
+			esc_html__( 'Email Logs', 'flarepipe-email' ),
+			esc_html__( 'Email Logs', 'flarepipe-email' ),
 			'manage_options',
 			'wpflaremail-logs',
 			array( $this, 'create_logs_page' )
@@ -212,15 +214,15 @@ class WP_FlareMail_Settings {
 
 	public function create_admin_page() {
 		$options = get_option( 'wpflaremail_settings_options' );
-		if ( empty( $options['api_token'] ) && ! wpflaremail_get_token_constant() && empty( $options['domain'] ) ) {
-			require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/onboarding.php';
+		if ( empty( $options['api_token'] ) && ! flarepipe_email_get_token_constant() && empty( $options['domain'] ) ) {
+			require_once FLAREPIPE_EMAIL_PLUGIN_DIR . 'admin/views/onboarding.php';
 		} else {
-			require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/settings.php';
+			require_once FLAREPIPE_EMAIL_PLUGIN_DIR . 'admin/views/settings.php';
 		}
 	}
 
 	public function create_logs_page() {
-		require_once WPFLAREMAIL_PLUGIN_DIR . 'admin/views/logs.php';
+		require_once FLAREPIPE_EMAIL_PLUGIN_DIR . 'admin/views/logs.php';
 	}
 
 	public function page_init() {
@@ -232,14 +234,14 @@ class WP_FlareMail_Settings {
 
 		add_settings_section(
 			'wpflaremail_setting_section',
-			esc_html__( 'API Configuration', 'wpflaremail' ),
+			esc_html__( 'API Configuration', 'flarepipe-email' ),
 			array( $this, 'section_info' ),
 			'wpflaremail-settings'
 		);
 
 		add_settings_field(
 			'api_token',
-			esc_html__( 'Cloudflare API Token', 'wpflaremail' ),
+			esc_html__( 'Cloudflare API Token', 'flarepipe-email' ),
 			array( $this, 'api_token_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
@@ -247,7 +249,7 @@ class WP_FlareMail_Settings {
 
 		add_settings_field(
 			'account_id',
-			esc_html__( 'Cloudflare Account ID', 'wpflaremail' ),
+			esc_html__( 'Cloudflare Account ID', 'flarepipe-email' ),
 			array( $this, 'account_id_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
@@ -255,7 +257,7 @@ class WP_FlareMail_Settings {
 
 		add_settings_field(
 			'domain',
-			esc_html__( 'Domain Name', 'wpflaremail' ),
+			esc_html__( 'Domain Name', 'flarepipe-email' ),
 			array( $this, 'domain_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
@@ -263,7 +265,7 @@ class WP_FlareMail_Settings {
 
 		add_settings_field(
 			'enable_local_logging',
-			esc_html__( 'Enable Local Logging', 'wpflaremail' ),
+			esc_html__( 'Enable Local Logging', 'flarepipe-email' ),
 			array( $this, 'local_logging_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
@@ -271,7 +273,7 @@ class WP_FlareMail_Settings {
 
 		add_settings_field(
 			'from_email',
-			esc_html__( 'Force From Email', 'wpflaremail' ),
+			esc_html__( 'Force From Email', 'flarepipe-email' ),
 			array( $this, 'from_email_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
@@ -279,7 +281,7 @@ class WP_FlareMail_Settings {
 
 		add_settings_field(
 			'from_name',
-			esc_html__( 'Force From Name', 'wpflaremail' ),
+			esc_html__( 'Force From Name', 'flarepipe-email' ),
 			array( $this, 'from_name_callback' ),
 			'wpflaremail-settings',
 			'wpflaremail_setting_section'
@@ -287,16 +289,16 @@ class WP_FlareMail_Settings {
 	}
 
 	public function section_info() {
-		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your WPFlareMail settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'wpflaremail' ) . '</p>';
+		echo '<p style="color: #475569; font-size: 14px;">' . esc_html__( 'Enter your Flarepipe Email settings below. Ensure your Cloudflare API Token has permissions to send email for the chosen zone.', 'flarepipe-email' ) . '</p>';
 	}
 
 	public function sanitize_options( $input ) {
 		$sanitized = get_option( 'wpflaremail_settings_options', array() );
 		
-		if ( isset( $input['api_token'] ) && ! wpflaremail_get_token_constant() ) {
+		if ( isset( $input['api_token'] ) && ! flarepipe_email_get_token_constant() ) {
 			$posted_token = sanitize_text_field( $input['api_token'] );
 			if ( '***************' !== $posted_token && '' !== $posted_token ) {
-				$sanitized['api_token'] = wpflaremail_encrypt( $posted_token );
+				$sanitized['api_token'] = flarepipe_email_encrypt( $posted_token );
 			}
 		}
 		if ( isset( $input['account_id'] ) && ! ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) ) {
@@ -318,7 +320,7 @@ class WP_FlareMail_Settings {
 	}
 
 	public function api_token_callback() {
-		if ( wpflaremail_get_token_constant() ) {
+		if ( flarepipe_email_get_token_constant() ) {
 			echo '<input type="password" id="api_token_display" value="" class="regular-text" style="background-color: #f1f5f9; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" disabled placeholder="Configured securely in wp-config.php" />';
 			echo '<p class="description">Your API Token is currently managed securely via your <code>wp-config.php</code> file.</p>';
 			return;
@@ -340,7 +342,7 @@ class WP_FlareMail_Settings {
 			echo '<input type="password" id="api_token" name="wpflaremail_settings_options[api_token]" value="" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />';
 		}
 
-		echo '<p class="description">Need an API Token? <a href="https://wpflaremail.com/docs/api-token" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
+		echo '<p class="description">Need an API Token? <a href="https://flarepipe.com/email/docs/cloudflare-setup" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Follow the quick setup guide</a>.</p>';
 	}
 
 	public function account_id_callback() {
@@ -355,7 +357,7 @@ class WP_FlareMail_Settings {
 			'<input type="text" id="account_id" name="wpflaremail_settings_options[account_id]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			isset( $options['account_id'] ) ? esc_attr( $options['account_id']) : ''
 		);
-        echo '<p class="description">Where is my Account ID? <a href="https://wpflaremail.com/docs/account-id" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Find it here</a>.</p>';
+        echo '<p class="description">Where is my Account ID? <a href="https://flarepipe.com/email/docs/cloudflare-setup" target="_blank" style="color:#025483;text-decoration:none;font-weight:600;">Find it here</a>.</p>';
 	}
 
 	public function domain_callback() {
@@ -364,17 +366,17 @@ class WP_FlareMail_Settings {
 			'<input type="text" id="domain" name="wpflaremail_settings_options[domain]" value="%s" class="regular-text" style="border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" />',
 			isset( $options['domain'] ) ? esc_attr( $options['domain'] ) : ''
 		);
-		echo '<p class="description"><a href="https://wpflaremail.com/docs/email-routing" target="_blank" style="color: #64748b; text-decoration: none;">Need to configure Cloudflare Email Routing first?</a></p>';
+		echo '<p class="description"><a href="https://flarepipe.com/email/docs/cloudflare-setup" target="_blank" style="color: #64748b; text-decoration: none;">Need to configure Cloudflare Email Routing first?</a></p>';
 	}
 
 	public function local_logging_callback() {
 		$options = get_option( 'wpflaremail_settings_options' );
 		$is_enabled = ! isset( $options['enable_local_logging'] ) || '1' === $options['enable_local_logging']; // Default true
-		$retention = WP_FlareMail_Logger::get_retention_limit();
+		$retention = Flarepipe_Email_Logger::get_retention_limit();
 		$label     = $retention > 0
 			/* translators: %d: number of log entries kept. */
-			? sprintf( __( 'Store the most recent %d emails in the local WordPress database.', 'wpflaremail' ), $retention )
-			: __( 'Store sent emails in the local WordPress database.', 'wpflaremail' );
+			? sprintf( __( 'Store the most recent %d emails in the local WordPress database.', 'flarepipe-email' ), $retention )
+			: __( 'Store sent emails in the local WordPress database.', 'flarepipe-email' );
 		printf(
 			'<label for="enable_local_logging"><input type="checkbox" id="enable_local_logging" name="wpflaremail_settings_options[enable_local_logging]" value="1" %s /> %s</label>',
 			checked( $is_enabled, true, false ),
@@ -406,27 +408,30 @@ class WP_FlareMail_Settings {
 		$is_html = $request->get_param('is_html') ? absint( $request->get_param('is_html') ) : 0;
 		
 		if ( ! is_email( $email ) ) {
-			return new WP_REST_Response( array( 'success' => false, 'data' => __( 'Invalid email address.', 'wpflaremail' ) ), 200 );
+			return new WP_REST_Response( array( 'success' => false, 'data' => __( 'Invalid email address.', 'flarepipe-email' ) ), 200 );
 		}
 
 		if ( $is_html ) {
 			add_filter( 'wp_mail_content_type', function() { return 'text/html'; } );
-			$message = '<h1>It Works!</h1><p>This is a <strong>HTML test email</strong> sent securely via WPFlareMail & Cloudflare Email Services.</p>';
+			$message = '<h1>It Works!</h1><p>This is a <strong>HTML test email</strong> sent securely via Flarepipe Email & Cloudflare Email Services.</p>';
 		} else {
-			$message = __( 'This is a plaintext test email sent securely via WPFlareMail & Cloudflare Email Services.', 'wpflaremail' );
+			$message = __( 'This is a plaintext test email sent securely via Flarepipe Email & Cloudflare Email Services.', 'flarepipe-email' );
 		}
 
 		// Use wp_mail to trigger our hook
 		$result = wp_mail( 
 			$email, 
-			__( 'Test Email from WPFlareMail', 'wpflaremail' ), 
+			__( 'Test Email from Flarepipe Email', 'flarepipe-email' ), 
 			$message 
 		);
 
 		if ( $result ) {
-			return new WP_REST_Response( array( 'success' => true, 'data' => __( 'Test email sent successfully! Check your logs to verify.', 'wpflaremail' ) ), 200 );
+			return new WP_REST_Response( array( 'success' => true, 'data' => __( 'Test email sent successfully! Check your logs to verify.', 'flarepipe-email' ) ), 200 );
 		} else {
-			return new WP_REST_Response( array( 'success' => false, 'data' => __( 'Failed to send test email. Check your logs for details.', 'wpflaremail' ) ), 200 );
+			return new WP_REST_Response( array( 'success' => false, 'data' => __( 'Failed to send test email. Check your logs for details.', 'flarepipe-email' ) ), 200 );
 		}
 	}
 }
+
+// Legacy class alias for an older Flarepipe Email Pro (WPFlareMail Pro).
+class_alias( 'Flarepipe_Email_Settings', 'WP_FlareMail_Settings' );

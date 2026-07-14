@@ -20,13 +20,13 @@ jobs:
 
       - name: Package Plugin Directory
         run: |
-          echo "Preparing the wpflaremail distribution directory..."
+          echo "Preparing the flarepipe-email distribution directory..."
           rm -rf release-build
-          mkdir -p release-build/wpflaremail
+          mkdir -p release-build/flarepipe-email
 
           echo "Copying plugin files..."
           # Use rsync to copy everything except dev dependencies, hidden folders, and build artifacts
-          rsync -av --progress ./ release-build/wpflaremail/ \
+          rsync -av --progress ./ release-build/flarepipe-email/ \
             --exclude '.git' \
             --exclude '.github' \
             --exclude '.gitignore' \
@@ -50,14 +50,14 @@ jobs:
             
           echo "Zipping the directory..."
           cd release-build
-          zip -r wpflaremail.zip wpflaremail/
+          zip -r flarepipe-email.zip flarepipe-email/
           
           echo "Zip generation complete!"
 
       - name: Extract Version
         id: get_version
         run: |
-          VERSION=$(grep -i "Version:" wpflaremail.php | awk '{print $3}')
+          VERSION=$(grep -i "Version:" flarepipe-email.php | awk '{print $3}')
           echo "version=v$VERSION" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
@@ -65,7 +65,7 @@ jobs:
         with:
           tag_name: ${{ steps.get_version.outputs.version }}
           name: Release ${{ steps.get_version.outputs.version }}
-          files: release-build/wpflaremail.zip
+          files: release-build/flarepipe-email.zip
           draft: false
           prerelease: false
           generate_release_notes: true

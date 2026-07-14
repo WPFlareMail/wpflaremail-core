@@ -2,7 +2,7 @@
 /**
  * Fired when the plugin is uninstalled.
  *
- * @package WP_FlareMail
+ * @package Flarepipe_Email
  */
 
 // If uninstall not called from WordPress, then exit.
@@ -22,8 +22,11 @@ function wpflaremail_uninstall_site_data( $prefix ) {
 	$table_name = $prefix . 'wpflaremail_logs';
 	$wpdb->query( "DROP TABLE IF EXISTS " . $table_name ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, PluginCheck.Security.DirectDB.UnescapedDBParameter -- removing the plugin's own custom table on uninstall; name is $wpdb->prefix based.
 
-	// Delete plugin options
+	// Delete plugin options. Shared/legacy keys keep their wpflaremail_ names (see
+	// flarepipe-email-compat.php); the activation-redirect flag was migrated to the
+	// flarepipe_email_ prefix, so remove both.
 	delete_option( 'wpflaremail_settings_options' );
+	delete_option( 'flarepipe_email_do_activation_redirect' );
 	delete_option( 'wpflaremail_do_activation_redirect' );
 	delete_option( 'wpflaremail_subscribed_email' );
 	delete_option( 'wpflaremail_encryption_fallback_key' );

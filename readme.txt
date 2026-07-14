@@ -1,4 +1,4 @@
-=== WPFlareMail ===
+=== Flarepipe Email for Cloudflare ===
 Contributors: tm3909, sixfoot3
 Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 6.0
@@ -8,14 +8,14 @@ Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Replace the native, unreliable wp_mail() function with the lightning-fast Cloudflare Email Routing API. 
+Send WordPress transactional email through Cloudflare's Email API. The lightweight, SMTP-free alternative to SMTP plugins for sites already on Cloudflare.
 
 == Description ==
 
-Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **WPFlareMail** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API.
+Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **Flarepipe Email** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API. There is no SMTP server to configure and no separate mail service to pay for.
 
 ### Why use Cloudflare for Email?
-If your domain is already using Cloudflare for DNS, you already have access to their highly-reputable, enterprise-grade email sending infrastructure for a fraction of the cost of SendGrid or Mailgun. 
+If your domain is already using Cloudflare for DNS, you already have access to their highly-reputable, enterprise-grade email sending infrastructure for a fraction of the cost of SendGrid or Mailgun.
 
 This plugin makes it possible to connect WordPress directly to Cloudflare's `/email/sending/send` endpoint.
 
@@ -25,18 +25,18 @@ No data is sent to our servers. By using this plugin, you agree to [Cloudflare's
 
 ### Features
 * **Zero Overhead:** No heavy, bloated libraries. The plugin hooks directly into `pre_wp_mail` for instantaneous delivery.
-* **Email Logging:** A beautiful, native WordPress interface safely logs all sent emails and any Cloudflare API connectivity errors without bloating your main options tables. The most recent 100 entries are kept by default; developers can raise, lower, or disable the limit with the `wpflaremail_log_retention_limit` filter.
+* **Email Logging:** A beautiful, native WordPress interface safely logs all sent emails and any Cloudflare API connectivity errors without bloating your main options tables. The most recent 100 entries are kept by default; developers can raise, lower, or disable the limit with the `flarepipe_email_log_retention_limit` filter.
 * **Test Utility:** Quickly test your Cloudflare API tokens directly from the settings page.
 * **100% Native:** Uses Core WordPress HTTP APIs to ensure maximum compatibility and speed.
 
 ### Independence
-WPFlareMail is an independent project by Six Foot 3. It is not affiliated with, endorsed by, or sponsored by Automattic Inc., the WordPress Foundation, or Cloudflare, Inc. Cloudflare is a registered trademark of Cloudflare, Inc., used here only to describe the service this plugin integrates with.
+Flarepipe Email is an independent project by Six Foot 3. It is not affiliated with, endorsed by, or sponsored by Automattic Inc., the WordPress Foundation, or Cloudflare, Inc. Cloudflare is a registered trademark of Cloudflare, Inc., used here only to describe the service this plugin integrates with.
 
 == Installation ==
 
-1. Upload the entire `wpflaremail` folder to the `/wp-content/plugins/` directory.
+1. Upload the entire `flarepipe-email` folder to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the 'Plugins' menu in WordPress.
-3. Navigate to **WPFlareMail** in the admin sidebar.
+3. Navigate to **Flarepipe Email** in the admin sidebar.
 4. Enter your Cloudflare API Token, Account ID, and Sending Domain.
 5. Send a Test Email to verify the connection is active.
 
@@ -51,10 +51,10 @@ Cloudflare's native API is currently built for **transactional emails** (passwor
 Your Account ID is located on the right-hand sidebar of your Cloudflare Dashboard when you select your domain.
 
 = Does this bypass other SMTP plugins? =
-Yes. WPFlareMail intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
+Yes. Flarepipe Email intercepts the email early in the pipeline via `pre_wp_mail`. If you have another SMTP plugin active, you should disable it to prevent conflicts.
 
 = How many emails are kept in the log? =
-The most recent 100 by default, to keep your database lean. Add the `wpflaremail_log_retention_limit` filter to change the limit, or return 0 from it to keep every entry. The Export CSV button downloads a permanent copy at any time.
+The most recent 100 by default, to keep your database lean. Add the `flarepipe_email_log_retention_limit` filter to change the limit, or return 0 from it to keep every entry. The Export CSV button downloads a permanent copy at any time.
 
 == Screenshots ==
 
@@ -64,13 +64,15 @@ The most recent 100 by default, to keep your database lean. Add the `wpflaremail
 == Changelog ==
 
 = 1.1.1 =
-* The email log retention limit is now filterable via wpflaremail_log_retention_limit (return 0 to disable pruning) and is no longer described as a paid upgrade.
+* Renamed the plugin to Flarepipe Email for Cloudflare. Existing settings, logs, and stored credentials are carried over automatically; no reconfiguration is required.
+* wp-config.php credential constants can now be named FLAREPIPE_CF_API_TOKEN / FLAREPIPE_CF_ACCOUNT_ID. The legacy WPFLAREMAIL_CF_* constants continue to work.
+* The log retention filter is now `flarepipe_email_log_retention_limit` (the legacy `wpflaremail_log_retention_limit` filter is still applied for compatibility).
 * URLs printed into inline JavaScript are now output with wp_json_encode for context-correct escaping.
 * Added an independence statement to the readme.
 
 = 1.1.0 =
 * Added a WordPress dashboard widget showing the most recent outbound emails.
-* Added support for wp-config.php credential constants (WPFLAREMAIL_CF_API_TOKEN, WPFLAREMAIL_CF_ACCOUNT_ID). When defined, settings fields are masked and credentials are never written to the database.
+* Added support for wp-config.php credential constants. When defined, settings fields are masked and credentials are never written to the database.
 * Removed the self-update mechanism and email footer branding in preparation for WordPress.org review.
 * Raised the minimum required WordPress version to 6.0.
 
@@ -84,5 +86,5 @@ The most recent 100 by default, to keep your database lean. Add the `wpflaremail
 
 == Upgrade Notice ==
 
-= 1.1.0 =
-Outgoing emails no longer include a WPFlareMail footer, and plugin updates are now delivered through WordPress.org.
+= 1.1.1 =
+The plugin is now Flarepipe Email for Cloudflare. Your existing settings, logs, and credentials carry over automatically.

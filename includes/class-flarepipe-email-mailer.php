@@ -1,8 +1,8 @@
 <?php
 /**
- * Mailer intercept logic for WPFlareMail.
+ * Mailer intercept logic for Flarepipe Email.
  *
- * @package WP_FlareMail
+ * @package Flarepipe_Email
  */
 
 // If this file is called directly, abort.
@@ -11,9 +11,9 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Class WP_FlareMail_Mailer
+ * Class Flarepipe_Email_Mailer
  */
-class WP_FlareMail_Mailer {
+class Flarepipe_Email_Mailer {
 
 	/**
 	 * Initialize the mailer hooks.
@@ -31,9 +31,9 @@ class WP_FlareMail_Mailer {
 	 */
 	public function intercept_wp_mail( $null, $atts ) {
 		$options   = get_option( 'wpflaremail_settings_options' );
-		$api_token = wpflaremail_get_api_token();
+		$api_token = flarepipe_email_get_api_token();
 		$domain    = isset( $options['domain'] ) ? $options['domain'] : '';
-		$account_id   = wpflaremail_get_account_id();
+		$account_id   = flarepipe_email_get_account_id();
 
 		if ( empty( $api_token ) || empty( $domain ) || empty( $account_id ) ) {
 			// Fallback to native wp_mail if not configured.
@@ -201,7 +201,7 @@ class WP_FlareMail_Mailer {
 		$is_error    = is_wp_error( $response );
 
 		if ( $is_error ) {
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $response->get_error_message() );
+			Flarepipe_Email_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $response->get_error_message() );
 			return false; // Stop WP Mail.
 		}
 
@@ -212,7 +212,7 @@ class WP_FlareMail_Mailer {
 
 		if ( $status_code >= 200 && $status_code < 300 && isset( $data['success'] ) && true === $data['success'] ) {
 			// Cloudflare Email Sending API doesn't return a message ID in the standard JSON, so we leave it blank.
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'sent', '', '' );
+			Flarepipe_Email_Logger::insert_log( implode( ',', $to ), $subject, 'sent', '', '' );
 			return true; // Stop WP Mail and return true to caller.
 		} else {
 			// Account for all documented API errors (extract array of messages if multiple exist).
@@ -231,8 +231,11 @@ class WP_FlareMail_Mailer {
 				$error_message = $data['message'];
 			}
 			
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $error_message );
+			Flarepipe_Email_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $error_message );
 			return false; // Stop WP Mail and return false to caller.
 		}
 	}
 }
+
+// Legacy class alias for an older Flarepipe Email Pro (WPFlareMail Pro).
+class_alias( 'Flarepipe_Email_Mailer', 'WP_FlareMail_Mailer' );

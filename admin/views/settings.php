@@ -221,7 +221,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 		<div class="wpf-header">
 			<div class="wpf-brand">
 				<h1 style="display:flex; align-items:center; margin:0;">
-					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg' ); ?>" style="height: 36px; width: auto;" alt="WPFlareMail" />
+					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg' ); ?>" style="height: 36px; width: auto;" alt="Flarepipe Email" />
 					<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) && (new WP_FlareMail_License_Manager())->is_valid() ) { echo '<span style="background:#fb9002;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;vertical-align:middle;margin-left:8px;position:relative;top:-2px;font-weight:bold;">PRO</span>'; } ?>
 				</h1>
 			</div>
@@ -243,7 +243,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 						<?php
 						settings_fields( 'wpflaremail_option_group' );
 						do_settings_sections( 'wpflaremail-settings' );
-						submit_button( __( 'Save API Credentials', 'wpflaremail' ), 'primary' );
+						submit_button( __( 'Save API Credentials', 'flarepipe-email' ), 'primary' );
 						?>
 					</form>
 				</div>
@@ -251,7 +251,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 
 				<?php if ( class_exists( 'WP_FlareMail_License_Manager' ) ) : ?>
 				<div class="wpf-card">
-					<h2><?php esc_html_e( 'Pro License', 'wpflaremail' ); ?></h2>
+					<h2><?php esc_html_e( 'Pro License', 'flarepipe-email' ); ?></h2>
 					<form id="wpf-license-form">
 						<?php do_settings_sections( 'wpflaremail-license-settings' ); ?>
 						<?php
@@ -260,9 +260,9 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 						?>
 						<div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
 							<?php if ( $wpflaremail_license_active ) : ?>
-								<button type="button" id="wpf_revoke_license" class="button button-secondary" style="color:#d63638; border-color:#d63638;"><?php esc_html_e( 'Revoke License', 'wpflaremail' ); ?></button>
+								<button type="button" id="wpf_revoke_license" class="button button-secondary" style="color:#d63638; border-color:#d63638;"><?php esc_html_e( 'Revoke License', 'flarepipe-email' ); ?></button>
 							<?php else : ?>
-								<button type="button" id="wpf_activate_license" class="button button-primary" style="background:#10b981 !important;"><?php esc_html_e( 'Save & Activate', 'wpflaremail' ); ?></button>
+								<button type="button" id="wpf_activate_license" class="button button-primary" style="background:#10b981 !important;"><?php esc_html_e( 'Save & Activate', 'flarepipe-email' ); ?></button>
 							<?php endif; ?>
 							<span id="wpf_license_spinner" class="spinner"></span>
 							<span id="wpf_license_response" style="font-size:14px;font-weight:600;"></span>
@@ -292,7 +292,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 						var email = $('#cf_test_email').val();
 						var is_html = $('#cf_test_format').is(':checked') ? 1 : 0;
 						if (!email) {
-							alert('<?php echo esc_js( __( 'Please enter an email address.', 'wpflaremail' ) ); ?>');
+							alert('<?php echo esc_js( __( 'Please enter an email address.', 'flarepipe-email' ) ); ?>');
 							return;
 						}
 
@@ -408,15 +408,15 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 			
 			<aside class="wpf-sidebar">
 				<div class="wpf-widget">
-					<h3><?php esc_html_e( 'Test Email', 'wpflaremail' ); ?></h3>
-					<p style="font-size: 13px; color: #475569; margin-bottom: 12px;"><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'wpflaremail' ); ?></p>
+					<h3><?php esc_html_e( 'Test Email', 'flarepipe-email' ); ?></h3>
+					<p style="font-size: 13px; color: #475569; margin-bottom: 12px;"><?php esc_html_e( 'Send a quick test string to verify your Cloudflare API credentials are valid.', 'flarepipe-email' ); ?></p>
 					<div style="display:flex; flex-direction:column; gap:8px;">
 						<input type="email" id="cf_test_email" class="regular-text" value="<?php echo esc_attr( get_option('admin_email') ); ?>" style="width:100%;" />
 						<label style="font-size:13px; color:#475569; display:flex; align-items:center; gap:6px;">
 							<input type="checkbox" id="cf_test_format" value="1" />
-							<?php esc_html_e( 'Send as HTML (Default is Plaintext)', 'wpflaremail' ); ?>
+							<?php esc_html_e( 'Send as HTML (Default is Plaintext)', 'flarepipe-email' ); ?>
 						</label>
-						<button type="button" class="button button-secondary" id="cf_send_test_btn" style="width:100%; justify-content:center;"><?php esc_html_e( 'Send Test Email', 'wpflaremail' ); ?></button>
+						<button type="button" class="button button-secondary" id="cf_send_test_btn" style="width:100%; justify-content:center;"><?php esc_html_e( 'Send Test Email', 'flarepipe-email' ); ?></button>
 					</div>
 					<div style="margin-top: 10px; display:flex; align-items:center;">
 						<span id="cf_test_spinner" class="spinner" style="float:none; margin:0 8px 0 0;"></span>
@@ -427,9 +427,9 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 				<div class="wpf-widget">
 					<h3>Helpful Links</h3>
 					<ul class="wpf-link-list">
-						<li><a href="https://wpflaremail.com/docs/getting-started" target="_blank">Getting Started & Setup <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
-						<li><a href="https://wpflaremail.com/docs/creating-api-token" target="_blank">Creating API Tokens <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
-						<li><a href="https://wpflaremail.com/docs/troubleshooting" target="_blank">Troubleshooting Guide <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
+						<li><a href="https://flarepipe.com/email/docs/installation" target="_blank">Getting Started & Setup <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
+						<li><a href="https://flarepipe.com/email/docs/cloudflare-setup" target="_blank">Creating API Tokens <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
+						<li><a href="https://flarepipe.com/email/docs/troubleshooting" target="_blank">Troubleshooting Guide <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
 						<li><a href="https://dash.cloudflare.com" target="_blank">Cloudflare Dashboard <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 4px; opacity: 0.6;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a></li>
 					</ul>
 				</div>
@@ -437,7 +437,7 @@ $wpflaremail_current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_uns
 				<div class="wpf-widget wpf-widget-pro">
 					<h3>Upgrade to Pro</h3>
 					<p>Unlock Analytics, WooCommerce Injection, and Advanced Routing Rules.</p>
-					<a href="https://wpflaremail.com/pro" target="_blank" class="wpf-btn-upgrade">Get WPFlareMail Pro</a>
+					<a href="https://flarepipe.com/email/pricing" target="_blank" class="wpf-btn-upgrade">Get Flarepipe Email Pro</a>
 				</div>
 				<?php endif; ?>
 			</aside>

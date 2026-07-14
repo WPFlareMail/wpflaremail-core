@@ -1,8 +1,11 @@
 <?php
 /**
- * Log handling for WPFlareMail.
+ * Log handling for Flarepipe Email.
  *
- * @package WP_FlareMail
+ * The custom log table name (wpflaremail_logs) intentionally keeps its original
+ * name: it holds existing log rows and is shared with the Pro plugin's log views.
+ *
+ * @package Flarepipe_Email
  */
 
 // If this file is called directly, abort.
@@ -11,9 +14,9 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Class WP_FlareMail_Logger
+ * Class Flarepipe_Email_Logger
  */
-class WP_FlareMail_Logger {
+class Flarepipe_Email_Logger {
 
 	/**
 	 * Get the log table name.
@@ -95,13 +98,16 @@ class WP_FlareMail_Logger {
 	/**
 	 * Returns the number of log entries to retain.
 	 *
-	 * Filter `wpflaremail_log_retention_limit` to change it; return 0 or a
-	 * negative number to disable pruning entirely.
+	 * Filter `flarepipe_email_log_retention_limit` to change it; return 0 or a
+	 * negative number to disable pruning entirely. The legacy
+	 * `wpflaremail_log_retention_limit` filter is still applied for compatibility.
 	 *
 	 * @return int
 	 */
 	public static function get_retention_limit() {
-		return (int) apply_filters( 'wpflaremail_log_retention_limit', 100 );
+		// Fire the legacy filter first, then the current one, so both are honored.
+		$limit = apply_filters( 'wpflaremail_log_retention_limit', 100 );
+		return (int) apply_filters( 'flarepipe_email_log_retention_limit', $limit );
 	}
 
 	/**
@@ -124,3 +130,6 @@ class WP_FlareMail_Logger {
 		}
 	}
 }
+
+// Legacy class alias so an older Flarepipe Email Pro (WPFlareMail Pro) keeps resolving.
+class_alias( 'Flarepipe_Email_Logger', 'WP_FlareMail_Logger' );
