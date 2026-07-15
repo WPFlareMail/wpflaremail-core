@@ -1,9 +1,14 @@
 name: Release Free Plugin to GitHub
 
+# Tags only, deliberately. Legacy v1.0.x installs poll this repo's
+# releases/latest API and install the tag's raw zipball (not the uploaded
+# asset), renaming it to their existing wpflaremail/ directory. Any release
+# cut from post-rename source therefore lands on those sites WITHOUT a
+# wpflaremail.php entry point and deactivates the plugin. Releases must not
+# happen as a side effect of merging to main; tag only when the source at
+# that tag is safe for legacy consumers (i.e. carries the migration shim).
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
 
