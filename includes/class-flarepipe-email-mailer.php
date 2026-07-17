@@ -30,7 +30,7 @@ class Flarepipe_Email_Mailer {
 	 * @return bool|null True if sent, false if failed, null to bypass.
 	 */
 	public function intercept_wp_mail( $null, $atts ) {
-		$options   = get_option( 'wpflaremail_settings_options' );
+		$options   = get_option( 'flarepipe_email_settings_options' );
 		$api_token = flarepipe_email_get_api_token();
 		$domain    = isset( $options['domain'] ) ? $options['domain'] : '';
 		$account_id   = flarepipe_email_get_account_id();
@@ -236,6 +236,3 @@ class Flarepipe_Email_Mailer {
 		}
 	}
 }
-
-// Legacy class alias for an older Flarepipe Email Pro (WPFlareMail Pro).
-class_alias( 'Flarepipe_Email_Mailer', 'WP_FlareMail_Mailer' );

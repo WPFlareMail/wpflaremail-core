@@ -4,7 +4,7 @@ Tags: email, cloudflare, smtp, mailer, transactional
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,11 +63,17 @@ The most recent 100 by default, to keep your database lean. Add the `flarepipe_e
 
 == Changelog ==
 
+= 1.2.0 =
+* Everything the plugin declares now uses the flarepipe_email_ / Flarepipe_Email_ prefix: classes, functions, options, database tables, the REST namespace, settings groups, form actions and the dashboard widget. Existing installs are migrated automatically on upgrade, so settings, logs and stored credentials carry over with no reconfiguration.
+* Breaking: the wp-config.php constants WPFLAREMAIL_CF_API_TOKEN, WPFLAREMAIL_API_TOKEN and WPFLAREMAIL_CF_ACCOUNT_ID are no longer read. Rename them to FLAREPIPE_CF_API_TOKEN and FLAREPIPE_CF_ACCOUNT_ID.
+* Breaking: the `wpflaremail_log_retention_limit` filter has been removed. Use `flarepipe_email_log_retention_limit`.
+* Fixed the Account ID field ignoring the documented FLAREPIPE_CF_ACCOUNT_ID constant, which left the field editable and let a saved value override wp-config.php.
+* Fixed Export CSV emitting PHP deprecation notices into the downloaded file on PHP 8.4.
+
 = 1.1.1 =
-* Renamed the plugin to Flarepipe Email for Cloudflare. Existing settings, logs, and stored credentials are carried over automatically; no reconfiguration is required.
-* wp-config.php credential constants can now be named FLAREPIPE_CF_API_TOKEN / FLAREPIPE_CF_ACCOUNT_ID. The legacy WPFLAREMAIL_CF_* constants continue to work.
-* The log retention filter is now `flarepipe_email_log_retention_limit` (the legacy `wpflaremail_log_retention_limit` filter is still applied for compatibility).
+* Renamed the plugin to Flarepipe Email for Cloudflare.
 * URLs printed into inline JavaScript are now output with wp_json_encode for context-correct escaping.
+* Made the log retention limit filterable.
 * Added an independence statement to the readme.
 
 = 1.1.0 =
@@ -86,5 +92,5 @@ The most recent 100 by default, to keep your database lean. Add the `flarepipe_e
 
 == Upgrade Notice ==
 
-= 1.1.1 =
-The plugin is now Flarepipe Email for Cloudflare. Your existing settings, logs, and credentials carry over automatically.
+= 1.2.0 =
+Settings, logs and credentials migrate automatically. If you set your Cloudflare credentials as WPFLAREMAIL_* constants in wp-config.php, rename them to FLAREPIPE_CF_API_TOKEN and FLAREPIPE_CF_ACCOUNT_ID before upgrading.

@@ -2,8 +2,8 @@
 /**
  * Security and token handling for Flarepipe Email.
  *
- * Note: the shared DB option keys (wpflaremail_settings_options,
- * wpflaremail_network_options, wpflaremail_encryption_fallback_key) intentionally
+ * Note: the shared DB option keys (flarepipe_email_settings_options,
+ * flarepipe_email_network_options, flarepipe_email_encryption_fallback_key) intentionally
  * keep their original names so the free and Pro plugins stay in sync across a
  * version skew and stored tokens keep decrypting. See flarepipe-email-compat.php.
  *
@@ -26,10 +26,10 @@ if ( ! function_exists( 'flarepipe_email_get_encryption_key' ) ) {
 		if ( defined( 'AUTH_KEY' ) && defined( 'SECURE_AUTH_KEY' ) && '' !== AUTH_KEY ) {
 			$key = AUTH_KEY . SECURE_AUTH_KEY;
 		} else {
-			$key = get_option( 'wpflaremail_encryption_fallback_key' );
+			$key = get_option( 'flarepipe_email_encryption_fallback_key' );
 			if ( empty( $key ) ) {
 				$key = bin2hex( openssl_random_pseudo_bytes( 32 ) );
-				update_option( 'wpflaremail_encryption_fallback_key', $key );
+				update_option( 'flarepipe_email_encryption_fallback_key', $key );
 			}
 		}
 		// Hash the key to ensure it's a 32-byte string for aes-256-cbc.
@@ -105,21 +105,25 @@ if ( ! function_exists( 'flarepipe_email_get_token_constant' ) ) {
 	/**
 	 * Returns the API token defined in wp-config.php, or '' when none is set.
 	 *
-	 * FLAREPIPE_CF_API_TOKEN is the documented name. The legacy WPFLAREMAIL_CF_API_TOKEN
-	 * and WPFLAREMAIL_API_TOKEN constants are still honored so existing wp-config.php
-	 * setups keep working after the rename.
-	 *
 	 * @return string
 	 */
 	function flarepipe_email_get_token_constant() {
 		if ( defined( 'FLAREPIPE_CF_API_TOKEN' ) && FLAREPIPE_CF_API_TOKEN ) {
 			return FLAREPIPE_CF_API_TOKEN;
 		}
-		if ( defined( 'WPFLAREMAIL_CF_API_TOKEN' ) && WPFLAREMAIL_CF_API_TOKEN ) {
-			return WPFLAREMAIL_CF_API_TOKEN;
-		}
-		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
-			return WPFLAREMAIL_API_TOKEN;
+		return '';
+	}
+}
+
+if ( ! function_exists( 'flarepipe_email_get_account_id_constant' ) ) {
+	/**
+	 * Returns the Account ID defined in wp-config.php, or '' when none is set.
+	 *
+	 * @return string
+	 */
+	function flarepipe_email_get_account_id_constant() {
+		if ( defined( 'FLAREPIPE_CF_ACCOUNT_ID' ) && FLAREPIPE_CF_ACCOUNT_ID ) {
+			return FLAREPIPE_CF_ACCOUNT_ID;
 		}
 		return '';
 	}
@@ -129,19 +133,14 @@ if ( ! function_exists( 'flarepipe_email_get_account_id' ) ) {
 	/**
 	 * Retrieves the Cloudflare Account ID, prioritizing the wp-config constant.
 	 *
-	 * FLAREPIPE_CF_ACCOUNT_ID is the documented name; the legacy
-	 * WPFLAREMAIL_CF_ACCOUNT_ID constant is still honored.
-	 *
 	 * @return string
 	 */
 	function flarepipe_email_get_account_id() {
-		if ( defined( 'FLAREPIPE_CF_ACCOUNT_ID' ) && FLAREPIPE_CF_ACCOUNT_ID ) {
-			return FLAREPIPE_CF_ACCOUNT_ID;
+		$constant_account_id = flarepipe_email_get_account_id_constant();
+		if ( $constant_account_id ) {
+			return $constant_account_id;
 		}
-		if ( defined( 'WPFLAREMAIL_CF_ACCOUNT_ID' ) && WPFLAREMAIL_CF_ACCOUNT_ID ) {
-			return WPFLAREMAIL_CF_ACCOUNT_ID;
-		}
-		$options = get_option( 'wpflaremail_settings_options', array() );
+		$options = get_option( 'flarepipe_email_settings_options', array() );
 		return isset( $options['account_id'] ) ? $options['account_id'] : '';
 	}
 }
@@ -161,12 +160,12 @@ if ( ! function_exists( 'flarepipe_email_get_api_token' ) ) {
 		}
 
 		// Priority 2: Database option.
-		$options = get_option( 'wpflaremail_settings_options', array() );
+		$options = get_option( 'flarepipe_email_settings_options', array() );
 		$token   = isset( $options['api_token'] ) ? $options['api_token'] : '';
 
 		// Priority 3: Network option (multisite fallback).
 		if ( empty( $token ) && is_multisite() ) {
-			$network_options = get_site_option( 'wpflaremail_network_options', array() );
+			$network_options = get_site_option( 'flarepipe_email_network_options', array() );
 			$token           = isset( $network_options['api_token'] ) ? $network_options['api_token'] : '';
 
 			if ( empty( $token ) ) {
@@ -180,7 +179,7 @@ if ( ! function_exists( 'flarepipe_email_get_api_token' ) ) {
 				// Only save it if encryption succeeded and gave us a different string.
 				if ( $encrypted_token && $token !== $encrypted_token ) {
 					$network_options['api_token'] = $encrypted_token;
-					update_site_option( 'wpflaremail_network_options', $network_options );
+					update_site_option( 'flarepipe_email_network_options', $network_options );
 				}
 				return $token; // return the plain token this time.
 			}
@@ -198,48 +197,12 @@ if ( ! function_exists( 'flarepipe_email_get_api_token' ) ) {
 			// Only save it if encryption succeeded and gave us a different string.
 			if ( $encrypted_token && $token !== $encrypted_token ) {
 				$options['api_token'] = $encrypted_token;
-				update_option( 'wpflaremail_settings_options', $options );
+				update_option( 'flarepipe_email_settings_options', $options );
 			}
 			return $token; // return the plain token this time.
 		}
 
 		// Return decrypted token.
 		return flarepipe_email_decrypt( $token );
-	}
-}
-
-/*
- * Legacy function-name wrappers. A still-installed old Pro (shipped as WPFlareMail
- * Pro) calls the wpflaremail_* helpers directly; these keep it working until it is
- * updated. Guarded so they never collide if Pro defines its own copies first.
- */
-if ( ! function_exists( 'wpflaremail_get_encryption_key' ) ) {
-	function wpflaremail_get_encryption_key() {
-		return flarepipe_email_get_encryption_key();
-	}
-}
-if ( ! function_exists( 'wpflaremail_encrypt' ) ) {
-	function wpflaremail_encrypt( $plaintext ) {
-		return flarepipe_email_encrypt( $plaintext );
-	}
-}
-if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
-	function wpflaremail_decrypt( $encrypted ) {
-		return flarepipe_email_decrypt( $encrypted );
-	}
-}
-if ( ! function_exists( 'wpflaremail_get_token_constant' ) ) {
-	function wpflaremail_get_token_constant() {
-		return flarepipe_email_get_token_constant();
-	}
-}
-if ( ! function_exists( 'wpflaremail_get_account_id' ) ) {
-	function wpflaremail_get_account_id() {
-		return flarepipe_email_get_account_id();
-	}
-}
-if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
-	function wpflaremail_get_api_token() {
-		return flarepipe_email_get_api_token();
 	}
 }

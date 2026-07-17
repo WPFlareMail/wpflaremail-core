@@ -2,7 +2,7 @@
 /**
  * Log handling for Flarepipe Email.
  *
- * The custom log table name (wpflaremail_logs) intentionally keeps its original
+ * The custom log table name (flarepipe_email_logs) intentionally keeps its original
  * name: it holds existing log rows and is shared with the Pro plugin's log views.
  *
  * @package Flarepipe_Email
@@ -25,7 +25,7 @@ class Flarepipe_Email_Logger {
 	 */
 	public static function get_table_name() {
 		global $wpdb;
-		return $wpdb->prefix . 'wpflaremail_logs';
+		return $wpdb->prefix . 'flarepipe_email_logs';
 	}
 
 	/**
@@ -62,7 +62,7 @@ class Flarepipe_Email_Logger {
 	 * @param string $error_message The error message (optional).
 	 */
 	public static function insert_log( $recipient, $subject, $status, $cf_message_id = '', $error_message = '' ) {
-		$options = get_option( 'wpflaremail_settings_options', array() );
+		$options = get_option( 'flarepipe_email_settings_options', array() );
 		if ( isset( $options['enable_local_logging'] ) && '0' === $options['enable_local_logging'] ) {
 			return; // Local DB caching deliberately disabled by user.
 		}
@@ -99,15 +99,12 @@ class Flarepipe_Email_Logger {
 	 * Returns the number of log entries to retain.
 	 *
 	 * Filter `flarepipe_email_log_retention_limit` to change it; return 0 or a
-	 * negative number to disable pruning entirely. The legacy
-	 * `wpflaremail_log_retention_limit` filter is still applied for compatibility.
+	 * negative number to disable pruning entirely and keep every entry.
 	 *
 	 * @return int
 	 */
 	public static function get_retention_limit() {
-		// Fire the legacy filter first, then the current one, so both are honored.
-		$limit = apply_filters( 'wpflaremail_log_retention_limit', 100 );
-		return (int) apply_filters( 'flarepipe_email_log_retention_limit', $limit );
+		return (int) apply_filters( 'flarepipe_email_log_retention_limit', 100 );
 	}
 
 	/**
@@ -119,7 +116,7 @@ class Flarepipe_Email_Logger {
 
 		$retention = self::get_retention_limit();
 		if ( $retention < 1 ) {
-			return; // Pruning disabled via the wpflaremail_log_retention_limit filter.
+			return; // Pruning disabled via the flarepipe_email_log_retention_limit filter.
 		}
 
 		$count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- counting rows in the plugin's own custom table; name is $wpdb->prefix based.
@@ -130,6 +127,3 @@ class Flarepipe_Email_Logger {
 		}
 	}
 }
-
-// Legacy class alias so an older Flarepipe Email Pro (WPFlareMail Pro) keeps resolving.
-class_alias( 'Flarepipe_Email_Logger', 'WP_FlareMail_Logger' );

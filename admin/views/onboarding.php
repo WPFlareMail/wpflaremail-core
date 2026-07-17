@@ -2,25 +2,25 @@
 if ( ! defined( 'WPINC' ) ) {
 	die;
 }
-$wpflaremail_site_domain = wp_parse_url( home_url(), PHP_URL_HOST );
-if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
-	$wpflaremail_site_domain = substr( $wpflaremail_site_domain, 4 );
+$flarepipe_email_site_domain = wp_parse_url( home_url(), PHP_URL_HOST );
+if ( strpos( $flarepipe_email_site_domain, 'www.' ) === 0 ) {
+	$flarepipe_email_site_domain = substr( $flarepipe_email_site_domain, 4 );
 }
 ?>
-<div class="wrap wpflaremail-admin wpflaremail-onboarding" style="display:flex; gap: 30px; margin-top:20px;">
+<div class="wrap flarepipe-email-admin flarepipe-email-onboarding" style="display:flex; gap: 30px; margin-top:20px;">
 	<style>
-		.wpflaremail-onboarding { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; background: #f8f9ff; padding: 20px; border-radius: 12px; }
-		.wpflaremail-col-main { flex: 1; background: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0px 4px 20px rgba(11, 28, 48, 0.04), 0px 12px 40px rgba(11, 28, 48, 0.08); border: none; }
-		.wpflaremail-col-side { width: 320px; }
-		.wpflaremail-col-side .widget { background: #eff4ff; padding: 25px; border-radius: 12px; border: none; margin-bottom: 20px; }
-		.wpflaremail-col-side h3 { margin-top: 0; color: #1e293b; font-size: 16px; margin-bottom: 15px;}
-		.wpflaremail-col-side ul { margin: 0; padding-left: 15px; }
-		.wpflaremail-col-side li { margin-bottom: 10px; color: #475569; }
-		.wpflaremail-col-side a { color: #005891; text-decoration: none; font-weight: 500; }
-		.wpflaremail-col-side a:hover { text-decoration: underline; }
+		.flarepipe-email-onboarding { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; background: #f8f9ff; padding: 20px; border-radius: 12px; }
+		.flarepipe-email-col-main { flex: 1; background: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0px 4px 20px rgba(11, 28, 48, 0.04), 0px 12px 40px rgba(11, 28, 48, 0.08); border: none; }
+		.flarepipe-email-col-side { width: 320px; }
+		.flarepipe-email-col-side .widget { background: #eff4ff; padding: 25px; border-radius: 12px; border: none; margin-bottom: 20px; }
+		.flarepipe-email-col-side h3 { margin-top: 0; color: #1e293b; font-size: 16px; margin-bottom: 15px;}
+		.flarepipe-email-col-side ul { margin: 0; padding-left: 15px; }
+		.flarepipe-email-col-side li { margin-bottom: 10px; color: #475569; }
+		.flarepipe-email-col-side a { color: #005891; text-decoration: none; font-weight: 500; }
+		.flarepipe-email-col-side a:hover { text-decoration: underline; }
 		
-		.wpflaremail-step { display: none; }
-		.wpflaremail-step.active { display: block; animation: fadeIn 0.4s ease; }
+		.flarepipe-email-step { display: none; }
+		.flarepipe-email-step.active { display: block; animation: fadeIn 0.4s ease; }
 		@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 		
 		.wt-input { width: 100%; padding: 12px 14px; background: #ffffff; border: 1px solid rgba(193, 199, 210, 0.5); border-radius: 6px; box-sizing: border-box; font-size: 14px; margin-top: 6px; transition: all 0.2s; }
@@ -31,20 +31,20 @@ if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
 		.wt-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(0, 88, 145, 0.2); }
 	</style>
 
-	<div class="wpflaremail-col-main">
+	<div class="flarepipe-email-col-main">
 		<!-- STEP 1: CREDENTIALS -->
-		<div id="step-1" class="wpflaremail-step active">
+		<div id="step-1" class="flarepipe-email-step active">
 			<div style="display: flex; align-items: center; margin-bottom: 20px; gap: 15px;">
 				<h1 style="margin:0; font-size: 28px; color: #005891; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px;">
 					Welcome to 
-					<img src="<?php echo esc_url( WPFLAREMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg?ver=' . FLAREPIPE_EMAIL_VERSION ); ?>" style="height: 48px; width: auto; flex-shrink: 0; transform: translateY(4px);" alt="Flarepipe" />
+					<img src="<?php echo esc_url( FLAREPIPE_EMAIL_PLUGIN_URL . 'admin/assets/wordmark.svg?ver=' . FLAREPIPE_EMAIL_VERSION ); ?>" style="height: 48px; width: auto; flex-shrink: 0; transform: translateY(4px);" alt="Flarepipe" />
 					<span style="transform: translateY(4px);">Email</span>
 				</h1>
 			</div>
 			<p style="color: #64748b; font-size: 15px; margin-bottom:30px;">Let's get your Cloudflare Email Service linked securely so you can bypass unreliable servers.</p>
 			
 			<label class="wt-label">Sender Domain</label>
-			<input type="text" id="ob_domain" class="wt-input" value="<?php echo esc_attr( $wpflaremail_site_domain ); ?>" placeholder="example.com" />
+			<input type="text" id="ob_domain" class="wt-input" value="<?php echo esc_attr( $flarepipe_email_site_domain ); ?>" placeholder="example.com" />
 			<p class="description">The domain configured in Cloudflare Email Service.</p>
 
 			<label class="wt-label">Cloudflare Account ID</label>
@@ -63,7 +63,7 @@ if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
 	</div>
 
 	<!-- RIGHT SIDEBAR -->
-	<div class="wpflaremail-col-side">
+	<div class="flarepipe-email-col-side">
 		<div class="widget">
 			<h3>Need help finding things?</h3>
 			<ul>
@@ -93,8 +93,8 @@ if ( strpos( $wpflaremail_site_domain, 'www.' ) === 0 ) {
 </div>
 
 <script>
-	var wpfRestUrl = <?php echo wp_json_encode( untrailingslashit( rest_url( 'wpflaremail/v1' ) ) ); ?>;
-	var wpfRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
+	var flarepipeRestUrl = <?php echo wp_json_encode( untrailingslashit( rest_url( 'flarepipe-email/v1' ) ) ); ?>;
+	var flarepipeRestNonce = '<?php echo esc_js( wp_create_nonce( "wp_rest" ) ); ?>';
 </script>
 <script type="text/javascript">
 jQuery(document).ready(function($) {
@@ -112,10 +112,10 @@ jQuery(document).ready(function($) {
 
 		$btn.prop('disabled', true).text('Saving...');
 		$.ajax({
-			url: wpfRestUrl + '/save-settings',
+			url: flarepipeRestUrl + '/save-settings',
 			method: 'POST',
 			beforeSend: function ( xhr ) {
-				xhr.setRequestHeader( 'X-WP-Nonce', wpfRestNonce );
+				xhr.setRequestHeader( 'X-WP-Nonce', flarepipeRestNonce );
 			},
 			data: {
 				domain: domain,
