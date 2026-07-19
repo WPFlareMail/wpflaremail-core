@@ -1,10 +1,10 @@
 === Flarepipe Email for Cloudflare ===
 Contributors: tm3909, sixfoot3, flarepipe
-Tags: email, cloudflare, smtp, mailer, transactional
+Tags: email, cloudflare, wp-mail, mailer, transactional
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Send WordPress transactional email through Cloudflare's Email API, straight from
 
 == Description ==
 
-Stop using slow, unreliable SMTP plugins and save money on third-party transactional email providers. **Flarepipe Email** seamlessly intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API. There is no SMTP server to configure and no separate mail service to pay for.
+**Flarepipe Email** intercepts all outbound WordPress emails (password resets, WooCommerce receipts, form submissions) and routes them through the native Cloudflare Email API, using the Cloudflare account you already have. There is no SMTP server to configure and no separate mail service to pay for.
 
 ### Why use Cloudflare for Email?
 If your domain is already using Cloudflare for DNS, you already have access to their highly-reputable, enterprise-grade email sending infrastructure for a fraction of the cost of SendGrid or Mailgun.
@@ -63,6 +63,10 @@ The most recent 100 by default, to keep your database lean. Add the `flarepipe_e
 
 == Changelog ==
 
+= 1.2.1 =
+* New plugin icon and banner built around the Flarepipe send mark.
+* Readme wording and tags now describe the plugin by what it does rather than by comparison to SMTP plugins.
+
 = 1.2.0 =
 * Everything the plugin declares now uses the flarepipe_email_ / Flarepipe_Email_ prefix: classes, functions, options, database tables, the REST namespace, settings groups, form actions and the dashboard widget. Existing installs are migrated automatically on upgrade, so settings, logs and stored credentials carry over with no reconfiguration.
 * Breaking: the wp-config.php constants WPFLAREMAIL_CF_API_TOKEN, WPFLAREMAIL_API_TOKEN and WPFLAREMAIL_CF_ACCOUNT_ID are no longer read. Rename them to FLAREPIPE_CF_API_TOKEN and FLAREPIPE_CF_ACCOUNT_ID.
@@ -91,6 +95,9 @@ The most recent 100 by default, to keep your database lean. Add the `flarepipe_e
 * Added database table logging and Test Email functionalities.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Artwork and readme only; no code changes.
 
 = 1.2.0 =
 Settings, logs and credentials migrate automatically. If you set your Cloudflare credentials as WPFLAREMAIL_* constants in wp-config.php, rename them to FLAREPIPE_CF_API_TOKEN and FLAREPIPE_CF_ACCOUNT_ID before upgrading.

@@ -3,7 +3,7 @@
  * Plugin Name: Flarepipe Email for Cloudflare
  * Plugin URI: https://flarepipe.com/email
  * Description: Intercepts wp_mail() and routes WordPress transactional email through Cloudflare's Email API. Fast, native, and no separate mail service.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: Six Foot 3
  * Author URI: https://sixfoot3.com
  * Requires at least: 6.0
@@ -21,7 +21,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 // Define plugin constants.
-define( 'FLAREPIPE_EMAIL_VERSION', '1.2.0' );
+define( 'FLAREPIPE_EMAIL_VERSION', '1.2.1' );
 define( 'FLAREPIPE_EMAIL_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FLAREPIPE_EMAIL_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
