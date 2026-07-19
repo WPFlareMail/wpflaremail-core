@@ -1,8 +1,8 @@
 {
-  "name": "wpflaremail",
-  "version": "1.0.0",
+  "name": "flarepipe-email",
+  "version": "1.1.1",
   "private": true,
   "scripts": {
-    "build:zip": "cd .. && rm -f wpflaremail/wpflaremail.zip && zip -r wpflaremail/wpflaremail.zip wpflaremail/ -x 'wpflaremail/.git*' 'wpflaremail/.DS_Store*' 'wpflaremail/package*.json'"
+    "build:zip": "cd .. && rm -rf .fp-build && mkdir -p .fp-build/flarepipe-email && rsync -a wpflaremail/ .fp-build/flarepipe-email/ --exclude '.git' --exclude '.git*' --exclude '.github' --exclude '.wordpress-org' --exclude 'node_modules' --exclude 'vendor' --exclude 'release-build' --exclude 'tests' --exclude 'composer.*' --exclude 'package*.json' --exclude '.phpunit.result.cache' --exclude '*.zip' --exclude 'RELEASING.md' --exclude 'plugin-feedback.md' --exclude '.DS_Store' && (cd .fp-build && zip -r ../wpflaremail/release-build/flarepipe-email.zip flarepipe-email/) && rm -rf .fp-build"
   }
 }

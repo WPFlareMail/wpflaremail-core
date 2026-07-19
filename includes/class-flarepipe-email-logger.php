@@ -1,8 +1,11 @@
 <?php
 /**
- * Log handling for WPFlareMail.
+ * Log handling for Flarepipe Email.
  *
- * @package WP_FlareMail
+ * The custom log table name (flarepipe_email_logs) intentionally keeps its original
+ * name: it holds existing log rows and is shared with the Pro plugin's log views.
+ *
+ * @package Flarepipe_Email
  */
 
 // If this file is called directly, abort.
@@ -11,9 +14,9 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Class WP_FlareMail_Logger
+ * Class Flarepipe_Email_Logger
  */
-class WP_FlareMail_Logger {
+class Flarepipe_Email_Logger {
 
 	/**
 	 * Get the log table name.
@@ -22,7 +25,7 @@ class WP_FlareMail_Logger {
 	 */
 	public static function get_table_name() {
 		global $wpdb;
-		return $wpdb->prefix . 'wpflaremail_logs';
+		return $wpdb->prefix . 'flarepipe_email_logs';
 	}
 
 	/**
@@ -59,7 +62,7 @@ class WP_FlareMail_Logger {
 	 * @param string $error_message The error message (optional).
 	 */
 	public static function insert_log( $recipient, $subject, $status, $cf_message_id = '', $error_message = '' ) {
-		$options = get_option( 'wpflaremail_settings_options', array() );
+		$options = get_option( 'flarepipe_email_settings_options', array() );
 		if ( isset( $options['enable_local_logging'] ) && '0' === $options['enable_local_logging'] ) {
 			return; // Local DB caching deliberately disabled by user.
 		}
@@ -67,6 +70,7 @@ class WP_FlareMail_Logger {
 		global $wpdb;
 		$table_name = self::get_table_name();
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- writing to the plugin's own custom log table.
 		$wpdb->insert(
 			$table_name,
 			array(
@@ -87,8 +91,20 @@ class WP_FlareMail_Logger {
 			)
 		);
 
-		// Basic free tier limitation: keep only last 100 logs.
+		// Prune old entries so the log table does not grow unbounded.
 		self::cleanup_logs();
+	}
+
+	/**
+	 * Returns the number of log entries to retain.
+	 *
+	 * Filter `flarepipe_email_log_retention_limit` to change it; return 0 or a
+	 * negative number to disable pruning entirely and keep every entry.
+	 *
+	 * @return int
+	 */
+	public static function get_retention_limit() {
+		return (int) apply_filters( 'flarepipe_email_log_retention_limit', 100 );
 	}
 
 	/**
@@ -98,11 +114,16 @@ class WP_FlareMail_Logger {
 		global $wpdb;
 		$table_name = self::get_table_name();
 
-		$count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		if ( $count > 100 ) {
-			$limit = $count - 100;
+		$retention = self::get_retention_limit();
+		if ( $retention < 1 ) {
+			return; // Pruning disabled via the flarepipe_email_log_retention_limit filter.
+		}
+
+		$count = $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- counting rows in the plugin's own custom table; name is $wpdb->prefix based.
+		if ( $count > $retention ) {
+			$limit = $count - $retention;
 			// Delete oldest entries.
-			$wpdb->query( $wpdb->prepare( "DELETE FROM $table_name ORDER BY id ASC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( $wpdb->prepare( "DELETE FROM $table_name ORDER BY id ASC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- pruning the plugin's own custom table.
 		}
 	}
 }

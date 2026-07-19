@@ -1,8 +1,8 @@
 <?php
 /**
- * Mailer intercept logic for WPFlareMail.
+ * Mailer intercept logic for Flarepipe Email.
  *
- * @package WP_FlareMail
+ * @package Flarepipe_Email
  */
 
 // If this file is called directly, abort.
@@ -11,9 +11,9 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 /**
- * Class WP_FlareMail_Mailer
+ * Class Flarepipe_Email_Mailer
  */
-class WP_FlareMail_Mailer {
+class Flarepipe_Email_Mailer {
 
 	/**
 	 * Initialize the mailer hooks.
@@ -30,10 +30,10 @@ class WP_FlareMail_Mailer {
 	 * @return bool|null True if sent, false if failed, null to bypass.
 	 */
 	public function intercept_wp_mail( $null, $atts ) {
-		$options   = get_option( 'wpflaremail_settings_options' );
-		$api_token = wpflaremail_get_api_token();
+		$options   = get_option( 'flarepipe_email_settings_options' );
+		$api_token = flarepipe_email_get_api_token();
 		$domain    = isset( $options['domain'] ) ? $options['domain'] : '';
-		$account_id   = isset( $options['account_id'] ) ? $options['account_id'] : '';
+		$account_id   = flarepipe_email_get_account_id();
 
 		if ( empty( $api_token ) || empty( $domain ) || empty( $account_id ) ) {
 			// Fallback to native wp_mail if not configured.
@@ -127,21 +127,6 @@ class WP_FlareMail_Mailer {
 		// Check if content appears to be HTML.
 		$is_html = ( false !== strpos( $message, '<' ) && false !== strpos( $message, '>' ) );
 
-		// Append free branding if Pro is not active.
-		if ( ! class_exists( 'WP_FlareMail_Pro_Mailer' ) ) {
-			$branding = '<br><br><hr style="border:0;border-top:1px solid #eaeaea;margin:24px 0 16px;"><table border="0" cellpadding="0" cellspacing="0" width="100%"><tr><td style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b7280;text-align:center;">Delivered securely at the edge by <a href="https://wpflaremail.com" style="color:#025483;text-decoration:none;font-weight:600;">WPFlareMail</a></td></tr></table>';
-
-			if ( $is_html ) {
-				if ( false !== stripos( $message, '</body>' ) ) {
-					$message = str_ireplace( '</body>', $branding . '</body>', $message );
-				} else {
-					$message .= $branding;
-				}
-			} else {
-				$message .= "\n\n---\nDelivered securely at the edge by WPFlareMail (https://wpflaremail.com)\n";
-			}
-		}
-
 		$endpoint = 'https://api.cloudflare.com/client/v4/accounts/' . trim( $account_id ) . '/email/sending/send';
 
 		$payload = array(
@@ -210,28 +195,24 @@ class WP_FlareMail_Mailer {
 			'sslverify'   => true,
 			'data_format' => 'body',
 		);
-		
-		file_put_contents(__DIR__ . '/cf_api_payload.txt', wp_json_encode( $payload ));
 
 		$response = wp_remote_post( $endpoint, $args );
 
 		$is_error    = is_wp_error( $response );
 
 		if ( $is_error ) {
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $response->get_error_message() );
+			Flarepipe_Email_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $response->get_error_message() );
 			return false; // Stop WP Mail.
 		}
 
 		$status_code   = wp_remote_retrieve_response_code( $response );
 		$response_body = wp_remote_retrieve_body( $response );
-		
-		file_put_contents(__DIR__ . '/cf_api_dump.txt', $response_body);
 
 		$data = json_decode( $response_body, true );
 
 		if ( $status_code >= 200 && $status_code < 300 && isset( $data['success'] ) && true === $data['success'] ) {
 			// Cloudflare Email Sending API doesn't return a message ID in the standard JSON, so we leave it blank.
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'sent', '', '' );
+			Flarepipe_Email_Logger::insert_log( implode( ',', $to ), $subject, 'sent', '', '' );
 			return true; // Stop WP Mail and return true to caller.
 		} else {
 			// Account for all documented API errors (extract array of messages if multiple exist).
@@ -250,7 +231,7 @@ class WP_FlareMail_Mailer {
 				$error_message = $data['message'];
 			}
 			
-			WP_FlareMail_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $error_message );
+			Flarepipe_Email_Logger::insert_log( implode( ',', $to ), $subject, 'failed', '', $error_message );
 			return false; // Stop WP Mail and return false to caller.
 		}
 	}

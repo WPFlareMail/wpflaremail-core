@@ -1,8 +1,13 @@
 <?php
 /**
- * Security and token handling for WPFlareMail.
+ * Security and token handling for Flarepipe Email.
  *
- * @package WP_FlareMail
+ * Note: the shared DB option keys (flarepipe_email_settings_options,
+ * flarepipe_email_network_options, flarepipe_email_encryption_fallback_key) intentionally
+ * keep their original names so the free and Pro plugins stay in sync across a
+ * version skew and stored tokens keep decrypting. See flarepipe-email-compat.php.
+ *
+ * @package Flarepipe_Email
  */
 
 // If this file is called directly, abort.
@@ -10,38 +15,42 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-if ( ! function_exists( 'wpflaremail_get_encryption_key' ) ) {
+if ( ! function_exists( 'flarepipe_email_get_encryption_key' ) ) {
 	/**
 	 * Retrieves the encryption key derived from wp-config.php salts.
 	 *
 	 * @return string Hashed encryption key.
 	 */
-	function wpflaremail_get_encryption_key() {
+	function flarepipe_email_get_encryption_key() {
 		$key = '';
-		if ( defined( 'AUTH_KEY' ) && defined( 'SECURE_AUTH_KEY' ) ) {
+		if ( defined( 'AUTH_KEY' ) && defined( 'SECURE_AUTH_KEY' ) && '' !== AUTH_KEY ) {
 			$key = AUTH_KEY . SECURE_AUTH_KEY;
 		} else {
-			$key = 'wpflaremail_fallback_salt_never_use_in_prod';
+			$key = get_option( 'flarepipe_email_encryption_fallback_key' );
+			if ( empty( $key ) ) {
+				$key = bin2hex( openssl_random_pseudo_bytes( 32 ) );
+				update_option( 'flarepipe_email_encryption_fallback_key', $key );
+			}
 		}
 		// Hash the key to ensure it's a 32-byte string for aes-256-cbc.
 		return hash( 'sha256', $key, true );
 	}
 }
 
-if ( ! function_exists( 'wpflaremail_encrypt' ) ) {
+if ( ! function_exists( 'flarepipe_email_encrypt' ) ) {
 	/**
 	 * Encrypts a plaintext string using AES-256-CBC.
 	 *
 	 * @param string $plaintext The plaintext token to encrypt.
 	 * @return string The encrypted token.
 	 */
-	function wpflaremail_encrypt( $plaintext ) {
+	function flarepipe_email_encrypt( $plaintext ) {
 		if ( empty( $plaintext ) ) {
 			return '';
 		}
 
 		$method = 'aes-256-cbc';
-		$key    = wpflaremail_get_encryption_key();
+		$key    = flarepipe_email_get_encryption_key();
 		$ivlen  = openssl_cipher_iv_length( $method );
 		$iv     = openssl_random_pseudo_bytes( $ivlen );
 
@@ -55,14 +64,14 @@ if ( ! function_exists( 'wpflaremail_encrypt' ) ) {
 	}
 }
 
-if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
+if ( ! function_exists( 'flarepipe_email_decrypt' ) ) {
 	/**
-	 * Decrypts a ciphertext string created by wpflaremail_encrypt.
+	 * Decrypts a ciphertext string created by flarepipe_email_encrypt.
 	 *
 	 * @param string $encrypted The encrypted payload.
 	 * @return string The decrypted token.
 	 */
-	function wpflaremail_decrypt( $encrypted ) {
+	function flarepipe_email_decrypt( $encrypted ) {
 		if ( empty( $encrypted ) ) {
 			return '';
 		}
@@ -77,7 +86,7 @@ if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
 		}
 
 		$method = 'aes-256-cbc';
-		$key    = wpflaremail_get_encryption_key();
+		$key    = flarepipe_email_get_encryption_key();
 		$ivlen  = openssl_cipher_iv_length( $method );
 
 		$iv         = substr( $payload, 0, $ivlen );
@@ -92,26 +101,71 @@ if ( ! function_exists( 'wpflaremail_decrypt' ) ) {
 	}
 }
 
-if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
+if ( ! function_exists( 'flarepipe_email_get_token_constant' ) ) {
+	/**
+	 * Returns the API token defined in wp-config.php, or '' when none is set.
+	 *
+	 * @return string
+	 */
+	function flarepipe_email_get_token_constant() {
+		if ( defined( 'FLAREPIPE_CF_API_TOKEN' ) && FLAREPIPE_CF_API_TOKEN ) {
+			return FLAREPIPE_CF_API_TOKEN;
+		}
+		return '';
+	}
+}
+
+if ( ! function_exists( 'flarepipe_email_get_account_id_constant' ) ) {
+	/**
+	 * Returns the Account ID defined in wp-config.php, or '' when none is set.
+	 *
+	 * @return string
+	 */
+	function flarepipe_email_get_account_id_constant() {
+		if ( defined( 'FLAREPIPE_CF_ACCOUNT_ID' ) && FLAREPIPE_CF_ACCOUNT_ID ) {
+			return FLAREPIPE_CF_ACCOUNT_ID;
+		}
+		return '';
+	}
+}
+
+if ( ! function_exists( 'flarepipe_email_get_account_id' ) ) {
+	/**
+	 * Retrieves the Cloudflare Account ID, prioritizing the wp-config constant.
+	 *
+	 * @return string
+	 */
+	function flarepipe_email_get_account_id() {
+		$constant_account_id = flarepipe_email_get_account_id_constant();
+		if ( $constant_account_id ) {
+			return $constant_account_id;
+		}
+		$options = get_option( 'flarepipe_email_settings_options', array() );
+		return isset( $options['account_id'] ) ? $options['account_id'] : '';
+	}
+}
+
+if ( ! function_exists( 'flarepipe_email_get_api_token' ) ) {
 	/**
 	 * Retrieves the Cloudflare API token, prioritizing the wp-config constant.
 	 * Decrypts the database token if necessary, and automatically upgrades legacy plaintext tokens.
 	 *
 	 * @return string Cleartext API Token.
 	 */
-	function wpflaremail_get_api_token() {
+	function flarepipe_email_get_api_token() {
 		// Priority 1: wp-config.php constant.
-		if ( defined( 'WPFLAREMAIL_API_TOKEN' ) && WPFLAREMAIL_API_TOKEN ) {
-			return WPFLAREMAIL_API_TOKEN;
+		$constant_token = flarepipe_email_get_token_constant();
+		if ( $constant_token ) {
+			return $constant_token;
 		}
 
 		// Priority 2: Database option.
-		$options = get_option( 'wpflaremail_settings_options', array() );
+		$options = get_option( 'flarepipe_email_settings_options', array() );
 		$token   = isset( $options['api_token'] ) ? $options['api_token'] : '';
 
 		// Priority 3: Network option (multisite fallback).
 		if ( empty( $token ) && is_multisite() ) {
-			$network_options = get_site_option( 'wpflaremail_network_options', array() );
+			$network_options = get_site_option( 'flarepipe_email_network_options', array() );
 			$token           = isset( $network_options['api_token'] ) ? $network_options['api_token'] : '';
 
 			if ( empty( $token ) ) {
@@ -120,16 +174,16 @@ if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 
 			// Backward compatibility: If the token is not encrypted, let's encrypt it on the fly and save it.
 			if ( 0 !== strpos( $token, 'cfcrypt:' ) ) {
-				$encrypted_token = wpflaremail_encrypt( $token );
+				$encrypted_token = flarepipe_email_encrypt( $token );
 
 				// Only save it if encryption succeeded and gave us a different string.
 				if ( $encrypted_token && $token !== $encrypted_token ) {
 					$network_options['api_token'] = $encrypted_token;
-					update_site_option( 'wpflaremail_network_options', $network_options );
+					update_site_option( 'flarepipe_email_network_options', $network_options );
 				}
 				return $token; // return the plain token this time.
 			}
-			return wpflaremail_decrypt( $token );
+			return flarepipe_email_decrypt( $token );
 		}
 
 		if ( empty( $token ) ) {
@@ -138,17 +192,17 @@ if ( ! function_exists( 'wpflaremail_get_api_token' ) ) {
 
 		// Backward compatibility: If the token is not encrypted, let's encrypt it on the fly and save it.
 		if ( 0 !== strpos( $token, 'cfcrypt:' ) ) {
-			$encrypted_token = wpflaremail_encrypt( $token );
+			$encrypted_token = flarepipe_email_encrypt( $token );
 
 			// Only save it if encryption succeeded and gave us a different string.
 			if ( $encrypted_token && $token !== $encrypted_token ) {
 				$options['api_token'] = $encrypted_token;
-				update_option( 'wpflaremail_settings_options', $options );
+				update_option( 'flarepipe_email_settings_options', $options );
 			}
 			return $token; // return the plain token this time.
 		}
 
 		// Return decrypted token.
-		return wpflaremail_decrypt( $token );
+		return flarepipe_email_decrypt( $token );
 	}
 }
