@@ -1,29 +1,40 @@
 # WordPress.org Release Guide
 
-Status: submitted to the plugin directory on 2026-07-06 under the WPORG
-account `TM3909`, then pended in pre-review. The plugin was renamed to
-Flarepipe Email for Cloudflare (slug `flarepipe-email`) in response; the
-slug must be reserved by the review team before the SVN repo below exists.
-Review replies come from plugins@wordpress.org (check spam). This file
-documents what to do once the plugin is accepted, and how to ship after that.
+Status: **APPROVED 2026-07-18** (Review ID `APPROVED flarepipe-email/flarepipe/8Jul26/T2`).
+Submitted 2026-07-06 as WPFlareMail under `TM3909`, pended in pre-review, renamed
+to Flarepipe Email for Cloudflare and resubmitted. The review team allocated the
+slug `flarepipe-email` and transferred ownership to the **`flarepipe`** account.
 
-## On acceptance
+SVN is the release channel only. Day-to-day development stays in this git repo;
+you copy files into SVN when publishing. It is a release system, not a VCS: only
+push ready-to-ship versions.
 
-The approval email grants access to an SVN repository, normally:
+### 0. Prerequisites (one time)
 
+**Account.** The plugin is owned by `flarepipe`, so that is the SVN username.
+It is case-sensitive. The SVN password is **separate from the wordpress.org
+login password** and is set/retrieved, while logged in as `flarepipe`, at
+https://profiles.wordpress.org/me/profile/edit/group/3/?screen=svn-password
+
+`tm3909` cannot commit until it is added as a committer under the plugin page's
+Advanced tab (do this after the first commit puts the page live).
+
+**Client.** Apple removed svn from the Xcode command line tools, so install it:
+
+```bash
+brew install subversion
 ```
-https://plugins.svn.wordpress.org/flarepipe-email
-```
-
-SVN is the release channel only. Day-to-day development stays in this git
-repo; you copy files into SVN when publishing.
 
 ### 1. Check out the SVN repo (one time)
+
+Commit access is granted within an hour of the approval email.
 
 ```bash
 cd ~/server
 svn co https://plugins.svn.wordpress.org/flarepipe-email flarepipe-email-svn
 ```
+
+A fresh repo contains empty `trunk/`, `tags/`, `branches/` and `assets/`.
 
 ### 2. Copy the plugin into trunk
 
@@ -62,8 +73,11 @@ readme.txt, in order (1 = settings screen, 2 = email logs).
 cd ~/server/flarepipe-email-svn
 svn add --force trunk assets
 svn cp trunk tags/1.2.0
-svn ci -m "Release 1.2.0" --username TM3909
+svn ci -m "Release 1.2.0" --username flarepipe
 ```
+
+`Stable tag` in readme.txt must match the tag directory name exactly, or
+wordpress.org will serve the wrong version (or nothing).
 
 The directory page goes live shortly after the first commit. Verify at
 https://wordpress.org/plugins/flarepipe-email/ that the icon, banner,
@@ -74,6 +88,7 @@ screenshots, and readme all render correctly.
 1. Develop and merge in git as usual.
 2. Bump the version in `flarepipe-email.php` (both the header and the
    `FLAREPIPE_EMAIL_VERSION` constant) and in `readme.txt` (`Stable tag`).
+   All three must agree.
    Add a changelog entry; keep the current major version plus one prior.
 3. Update `Tested up to` in readme.txt when a new WordPress version ships.
 4. Run Plugin Check before releasing (on a test site):
